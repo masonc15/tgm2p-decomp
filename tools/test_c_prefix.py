@@ -711,6 +711,45 @@ class PrefixCompileTests(unittest.TestCase):
             dict(pc=0x88dc, target=0x898a, size=2, value='0308')])
         self.assertEqual(manifest.get('tail_proofs', []), [])
 
+    def test_vs_controller_keeps_one_entry_with_nine_shared_loads(self):
+        names, manifest = self.run_case('field_helpers_881a.c', 0x9180, 0x95b8,
+                                        context_start=0x85d8)
+        self.assertEqual(manifest['functions'], ['_f_9180'])
+        self.assertIn('_f_9180', names)
+        self.assertNotIn('_f_9098', names)
+        self.assertNotIn('_f_95b8', names)
+        self.assertEqual(manifest['kept_bytes'], 1080)
+        self.assertEqual(manifest['context_bytes'], 5524)
+        self.assertEqual(manifest['context_sha256'],
+                         '1fe6154bed8b6307cd546e3dcc2c8f4fd8164e6eacd1a54107fc47646178769c')
+        self.assertEqual(manifest['literal_dependencies'], [
+            dict(pc=0x9544, target=0x9610, size=2, value='04a8'),
+            dict(pc=0x9546, target=0x9620, size=4, value='0602b74a'),
+            dict(pc=0x954c, target=0x9624, size=4, value='060657a0'),
+            dict(pc=0x955c, target=0x9628, size=4, value='06029546'),
+            dict(pc=0x956e, target=0x962c, size=4, value='0602ad68'),
+            dict(pc=0x9578, target=0x9630, size=4, value='0602406e'),
+            dict(pc=0x9588, target=0x9634, size=4, value='06012aec'),
+            dict(pc=0x958e, target=0x9630, size=4, value='0602406e'),
+            dict(pc=0x9594, target=0x9638, size=4, value='0602e586'),
+        ])
+        self.assertEqual(manifest.get('tail_proofs', []), [])
+
+    def test_vs_controller_rejects_changed_state_results_and_time_literal(self):
+        for old, new, address in [
+                ('0x06064750', '0x06064754', '0x9283'),
+                ('>= 180)', '>= 181)', '0x9525'),
+                ('f_29cc6(2, 30, 72, 6);', 'f_29cc6(2, 30, 73, 6);', '0x9561'),
+                ('switch (r) {\n\tcase 2:\n\tdefault:',
+                 'switch (r) {\n\tcase 3:\n\tdefault:', '0x959d')]:
+            with self.subTest(address=address):
+                with self.assertRaisesRegex(PrefixError, 'differs from ROM at ' + address):
+                    self.run_case('field_helpers_881a.c', 0x9180, 0x95b8,
+                                  context_start=0x85d8, mutation=(old, new))
+        with self.assertRaisesRegex(PrefixError, 'discarded literal differs at 0x9610'):
+            self.run_case('field_helpers_881a.c', 0x9180, 0x95b8,
+                          context_start=0x85d8, mutation=('0x4a8', '0x4a9'))
+
     def test_field_bgm_thresholds_use_genuine_picker_context(self):
         names, manifest = self.run_case('field_helpers_881a.c', 0x95b8, 0x96ac,
                                         context_start=0x85d8)

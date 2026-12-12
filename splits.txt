@@ -33,7 +33,7 @@
 0x00881a c-range src/field_helpers_881a.c
 0x0088fe c-range src/field_reset_88fe.c
 0x008b20 c    src/field_ready_8b20.c
-0x009180 asm
+0x009180 c-range src/field_helpers_881a.c
 0x0095b8 c-range src/field_helpers_881a.c
 0x0096ac asm
 0x009b90 c    src/main_loop.c

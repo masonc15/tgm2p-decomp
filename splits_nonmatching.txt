@@ -7,7 +7,6 @@
 0x0061d0 0x007004 c-nonmatching src/nonmatching/field_61d0.c
 0x007324 0x007658 c-nonmatching src/nonmatching/field_7324.c
 0x007fa0 0x008156 c-nonmatching src/nonmatching/item_7fa0.c
-0x009180 0x0095b8 c-nonmatching src/nonmatching/field_flag_9180.c
 0x0096ac 0x009b90 c-nonmatching src/nonmatching/field_96ac.c
 0x00ec0c 0x00ee9c c-nonmatching src/nonmatching/vm_ec0c.c
 0x00f29a 0x00f4c6 c-nonmatching src/nonmatching/vm_f29a.c

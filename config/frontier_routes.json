@@ -491,12 +491,15 @@
     },
     {
       "address": "0x9180",
-      "state": "parked-until-result-promotion-lifetime-evidence",
+      "state": "accepted",
       "class": "short-result-promotion-and-stack-storage",
-      "evidence": "docs/research/2026-10-17-native-storage-trials.md",
-      "observation": "Genuine full-context int-return baseline has nominal9180, successor95b0,919 raw differences. Authenticated native diagnostics identify promoted-result int spill causing fifth stack slot. Register-short control retains spill/frame20, successor95be,992 differences; protected326 bytes exact. Original frame16 and final empty comparison confirmed.",
+      "evidence": "docs/research/2026-12-12-vs-controller-match.md",
+      "observation": "All 1080 controller bytes match. The timing update and first switch give independent short extensions, the original 16-byte frame and the common final return. Nine loads use the later pool.",
       "do_not_repeat": "Prior palette/field ABI controls or register-short result control. No artificial empty operations; preserve only ROM-backed final comparison.",
-      "next_question": "Find genuine expression lifetime that avoids promoted-result caching across cleanup calls while preserving original short result, nominal roots and protected neighboring bytes."
+      "next_question": "Preserve the genuine active-pair branch at 0x9496, final compare at 0x959c and nine shared loads while recovering the music picker.",
+      "supporting_evidence": [
+        "docs/research/2026-10-17-native-storage-trials.md"
+      ]
     },
     {
       "address": "0xec0c",

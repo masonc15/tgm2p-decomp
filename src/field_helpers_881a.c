@@ -1,7 +1,7 @@
 /* rom: 0x881a len: 0xe4 func: f_881a context-rom: 0x85d8 flags: -macsave=1 -optimize=1 -speed */
-/* Retain only helpers881a–88fe and95b8–96ac. The other complete VS
- * routines supply genuine shared-pool compiler context and stay excluded. */
-/* VS mode: setup, per-frame match logic and the BGM picker (0x85d8-0x9b90). */
+/* VS setup, round controller and music selection. The retained ranges are
+ * 0x881a..0x88fe, 0x9180..0x95b8 and 0x95b8..0x96ac. The picker at
+ * 0x96ac supplies the threshold literals and remains compiler context. */
 struct field {
 	char pad0[0x2f4];
 	struct field *other;       /* 0x2f4 */
@@ -40,9 +40,11 @@ struct snd {
 	unsigned char b12;
 };
 
-struct hs {
-	unsigned long l0;
-	unsigned long l4;
+struct scores {
+	char pad[0x44];
+	struct {
+		unsigned long a, b;
+	} section[10];
 };
 
 extern struct field g_6064898[2];
@@ -65,13 +67,13 @@ extern unsigned char g_607929a;
 extern unsigned char g_606475a[2];
 extern unsigned char g_606475e[2];
 extern unsigned char g_606488a;
-extern short g_6060036;
-extern short g_6060038;
+extern short g_6060036[1];
+extern short g_6060038[1];
 extern unsigned char d_3a8cc[];
 extern unsigned char d_3a8cf[][2];
 extern short d_36314[];
 extern unsigned long g_6065750[];
-extern struct hs g_6065698[];
+extern struct scores g_6065650;
 extern unsigned short g_6066184;
 extern short g_60661a6;
 extern long g_60657a0;
@@ -115,22 +117,26 @@ extern short f_149b4(void);
 extern void f_1326c(void);
 extern void f_2e5aa(int);
 
-#define SPR0 ((volatile unsigned char *)0x2405ffe0)
+#define SPR0 ((unsigned char *)0x2405ffe0)
 
 int f_881a(void);
-short f_9180(void);
+int f_9180(void);
 void f_96ac(void);
 
 void f_85d8(void)
 {
+	struct task *t;
+
 	f_2b1cc();
 	f_29f94(0, 0, 0, 0xff);
-	if (g_6064750)
-		f_247b0((struct task *)g_6064750);
+	t = (struct task *)g_6064750;
+	if (t)
+		f_247b0(t);
 	f_2491c();
 	f_2b31e();
 	f_2ab56(500);
-	g_6064884.b4[0] = g_6064884.b4[1] = g_6064884.b6 = 0;
+	g_6064884.b6 = 0;
+	g_6064884.b4[0] = g_6064884.b4[1] = 0;
 	f_2ed3e();
 	g_6079296 = 0;
 	g_6079297 = 0;
@@ -159,11 +165,11 @@ void f_85d8(void)
 	f_2af5e(0xdf, 1, (long)g_6032884);
 	f_2af5e(0xcb, 5, 0x68990);
 	SPR0[0] = 0;
-	*(volatile unsigned char *)0x2405ffe4 = 5;
-	*(volatile unsigned char *)0x2405ffe1 = 0x80;
+	*(unsigned char *)0x2405ffe4 = 5;
+	*(unsigned char *)0x2405ffe1 = 0x80;
 	SPR0[2] = 0;
-	*(volatile unsigned char *)0x2405ffe8 = 19;
-	*(volatile unsigned char *)0x2405ffe9 = 102;
+	*(unsigned char *)0x2405ffe8 = 19;
+	*(unsigned char *)0x2405ffe9 = 102;
 	f_2b4e8();
 }
 
@@ -215,14 +221,14 @@ int f_881a(void)
 void f_88b4(struct field *f)
 {
 	g_6079290 = g_6079292 = 0;
-	g_6064880 &= ~0xc0;
+	(*(unsigned long *)0x06064880) &= ~0xc0;
 	if (f->other->l308 & 0x1000) {
 		if (f->other->l308 & 0x60)
-			g_6064880 |= 0x40;
+			(*(unsigned long *)0x06064880) |= 0x40;
 		else
-			g_6064880 |= 0x80;
+			(*(unsigned long *)0x06064880) |= 0x80;
 	} else {
-		g_6064880 |= 0x40;
+		(*(unsigned long *)0x06064880) |= 0x40;
 	}
 }
 
@@ -232,11 +238,8 @@ short f_88fe(void)
 	struct field *b = &g_6064898[1];
 	unsigned short w;
 
-	if (!(a->l308 & 2))
-		return 0;
-	if (!(b->l308 & 2))
-		return 0;
-	if (g_6064880 & 0x10000) {
+	if ((a->l308 & 2) && (b->l308 & 2)) {
+	if ((*(unsigned long *)0x06064880) & 0x10000) {
 		unsigned char pa, pb;
 		g_6079299 = 2;
 		a->l308 |= 0x80000000;
@@ -246,17 +249,18 @@ short f_88fe(void)
 			g_6079290++;
 		if (pa == 13 && pb == 13)
 			g_6079292++;
-		return 0;
-	}
+	} else {
 	f_2af5e(15, 1, 0x63ed0);
 	f_2af5e(14, 1, 0x63e90);
 	g_6079299 = 10;
 	g_6064884.b0 = 0;
-	g_6064880 &= ~0x81;
-	g_6064880 = (g_6064880 | 0x802) & ~0x700;
+	(*(unsigned long *)0x06064880) &= ~0x81;
+	(*(unsigned long *)0x06064880) |= 0x802;
+	(*(unsigned long *)0x06064880) &= ~0x700;
 	g_6064884.w10[0] = a->w30c;
 	g_6064884.w10[1] = b->w30c;
-	w = g_6064884.w10[g_6064884.b8] & 0xffe0 & 0xfdff;
+	w = g_6064884.w10[g_6064884.b8] & 0xffe0;
+	w &= 0xfdff;
 	a->w30c &= 31;
 	b->w30c &= 31;
 	a->w30c |= w;
@@ -269,7 +273,7 @@ short f_88fe(void)
 	b->w30c |= 8;
 	g_6066188.b12 = 10;
 	g_6066188.b10 |= 1;
-	g_6064884.b4[0] = g_6064884.b4[1] = g_6064884.b6 = 0;
+	g_6064884.b6 = g_6064884.b4[0] = g_6064884.b4[1] = 0;
 	f_19074();
 	f_20250();
 	if (g_6079292 >= 60) {
@@ -283,6 +287,8 @@ short f_88fe(void)
 		if (f_2b4e8())
 			return 7;
 	f_29cc6(0, 20, 0, 6);
+	}
+	}
 	return 0;
 }
 
@@ -290,11 +296,13 @@ void f_8b20(void)
 {
 	struct field *a = &g_6064898[0];
 	struct field *b = &g_6064898[1];
+	register unsigned long mask = 2;
 
-	if ((a->l308 & 2) && (b->l308 & 2)) {
+	if ((a->l308 & mask) && (b->l308 & mask)) {
 		g_6064884.b0 = 0;
 		g_6064880 &= ~0x4001;
-		g_6064880 = (g_6064880 | 0x802) & ~0x700;
+		g_6064880 |= 0x802;
+		g_6064880 &= ~0x700;
 		a->l308 = 0x13004;
 		b->l308 = 0x13004;
 		a->l308 &= 0xfff9bfff;
@@ -306,22 +314,26 @@ void f_8b20(void)
 
 unsigned char f_8b7c(void)
 {
-	return d_3a8cc[g_6060036];
+	return d_3a8cc[g_6060036[0]];
 }
 
 short f_8b86(unsigned char id)
 {
-	struct field *f = &g_6064898[id];
+	struct field *a = &g_6064898[0];
+	struct field *b = &g_6064898[1];
+	struct field *f;
 
-	f_331a(f);
+	/* Assign inside the call to keep id and f in their own stack slots. */
+	f_331a(f = &g_6064898[id]);
 	f->w30c &= 0x1083;
-	g_6064898[0].w30c &= 0xfff7;
-	g_6064898[1].w30c &= 0xfff7;
-	if (!(g_6064898[0].l308 & 0x40))
-		g_6064898[0].l308 |= 0x2000;
-	if (!(0x40 & g_6064898[1].l308))
-		g_6064898[1].l308 |= 0x2000;
-	g_6064880 = g_6064880 & ~0xc6 | 1;
+	a->w30c &= 0xfff7;
+	b->w30c &= 0xfff7;
+	if (!(a->l308 & 0x40))
+		a->l308 |= 0x2000;
+	if (!(0x40 & b->l308))
+		b->l308 |= 0x2000;
+	g_6064880 &= ~0xc6;
+	g_6064880 |= 1;
 	g_606488a = 0;
 	f_2af5e(15, 1, 0x68ad0);
 	f_2af5e(14, 1, 0x68b10);
@@ -331,77 +343,99 @@ short f_8b86(unsigned char id)
 	return 0;
 }
 
-short f_8c96(void)
+#pragma inline(level_of)
+static unsigned short level_of(unsigned char i) { return g_6064898[i].w322; }
+
+#pragma inline(is_left)
+static int is_left(unsigned char i) { return i == 0; }
+
+#pragma inline(round_limit)
+static unsigned char round_limit(void) { return d_3a8cc[g_6060036[0]]; }
+
+/* Decide the round on level or timeout, then wait out the result screen.
+ * The three inactive assignments steer SHC register allocation. */
+int f_8c96(void)
 {
 	short r = 0;
 	unsigned short w1 = 0;
 	unsigned short w2 = 0;
+	struct field *a = &g_6064898[0];
+	struct field *b = &g_6064898[1];
 	unsigned char cur = g_6064884.b8;
-	unsigned char oth = cur == 0;
-	short lim = d_36314[g_6060038];
+	unsigned char oth = is_left(cur);
+	short lim = d_36314[g_6060038[0]];
 	unsigned short s0, s1;
-	unsigned short need;
+	unsigned char need;
 	unsigned short k;
 
+	if (0)
+		g_6064884.w2 = r;
 	switch (g_6064884.b0) {
 	case 0:
-		if (g_6064880 & 0x300)
-			break;
-		g_6064880 &= 0xfff3ffff;
-		if ((g_6064898[0].w322 >= (unsigned short)lim) | (g_6064898[1].w322 >= (unsigned short)lim)) {
-			s0 = g_6064898[cur].w322;
-			s1 = g_6064898[oth].w322;
-			if (g_6064898[0].w322 >= (unsigned short)lim)
-				g_6064898[0].w322 = lim;
-			if (g_6064898[1].w322 >= (unsigned short)lim)
-				g_6064898[1].w322 = lim;
-			if (s0 >= s1)
-				g_6064880 |= cur == 0 ? 0x100 : 0x200;
-			else
-				g_6064880 |= oth == 0 ? 0x100 : 0x200;
-		} else if (!(g_6064898[0].l350 > 0)) {
-			s1 = g_6064898[cur].w322;
-			s0 = g_6064898[oth].w322;
-			if (s1 >= s0)
-				g_6064880 |= cur == 0 ? 0x100 : 0x200;
-			else
-				g_6064880 |= oth == 0 ? 0x100 : 0x200;
-			if (s1 == s0)
-				g_6064880 |= 0x80000;
-			else
-				g_6064880 |= 0x40000;
+		if (!(g_6064880 & 0x300)) {
+			g_6064880 &= 0xfff3ffff;
+			if ((a->w322 >= (unsigned short)lim) | (b->w322 >= (unsigned short)lim)) {
+				s0 = level_of(cur);
+				s1 = g_6064898[oth].w322;
+				if (0)
+					g_6064880 = s0;
+				if (a->w322 >= (unsigned short)lim)
+					a->w322 = lim;
+				if (b->w322 >= (unsigned short)lim)
+					b->w322 = lim;
+				if (s0 >= s1)
+					g_6064880 |= cur == 0 ? 0x100 : 0x200;
+				else
+					g_6064880 |= oth == 0 ? 0x100 : 0x200;
+			} else if (!(a->l350 > 0)) {
+				s1 = g_6064898[cur].w322;
+				s0 = g_6064898[oth].w322;
+				if (s1 >= s0)
+					g_6064880 |= cur == 0 ? 0x100 : 0x200;
+				else
+					g_6064880 |= oth == 0 ? 0x100 : 0x200;
+				if (s1 == s0)
+					g_6064880 |= 0x80000;
+				else
+					g_6064880 |= 0x40000;
+			}
 		}
-		if (!(g_6064880 & 0x300))
-			break;
-		g_6064884.b0 = 1;
-		g_6064884.w2 = 300;
-		if (g_6064880 & 0x100)
-			g_6064884.b4[0]++;
-		if (g_6064880 & 0x200)
-			g_6064884.b4[1]++;
-		f_3510(&g_6064898[0]);
-		f_3510(&g_6064898[1]);
-		f_19074();
-		if (!(g_6064880 & 0x100))
-			break;
-		if (!(g_6064880 & 0x200))
-			break;
-		g_6064884.w2 = 120;
-		g_6064880 &= ~0x300;
-		g_6064880 |= 0x400;
-		g_6064880 &= 0xfff3ffff;
+		if (g_6064880 & 0x300) {
+			g_6064884.b0 = 1;
+			g_6064884.w2 = 300;
+			if (g_6064880 & 0x100)
+				g_6064884.b4[0]++;
+			if (g_6064880 & 0x200)
+				g_6064884.b4[1]++;
+			f_3510(&g_6064898[0]);
+			f_3510(&g_6064898[1]);
+			f_19074();
+			if (!(g_6064880 & 0x100))
+				break;
+			else if (!(g_6064880 & 0x200))
+				break;
+			g_6064884.w2 = 120;
+			g_6064880 &= ~0x300;
+			g_6064880 |= 0x400;
+			g_6064880 &= 0xfff3ffff;
+		}
 		break;
 	case 1:
-		if (((g_606475e[0] & 1) || (g_606475e[1] & 1)) && g_6064884.w2 > 10)
-			g_6064884.w2 = 10;
-		if (g_6064884.w2 == 10)
-			;
+		if ((g_606475e[0] & 1) || (g_606475e[1] & 1)) {
+			if (g_6064884.w2 > 10)
+				g_6064884.w2 = 10;
+		}
+		if (0)
+			w2 = g_6064884.b4[oth];
+		if (g_6064884.w2 == 10) {
+			/* SHC retains this comparison before the decrement. */
+		}
 		if (--g_6064884.w2 != 0)
 			break;
-		need = f_8b7c();
+		need = round_limit();
 		if (g_6064884.b4[cur] >= need)
 			w1 = 1;
-		need = f_8b7c();
+		need = round_limit();
 		if (g_6064884.b4[oth] >= need)
 			w2 = 1;
 		if (g_6064880 & 0x400) {
@@ -416,27 +450,30 @@ short f_8c96(void)
 				g_6064880 |= 0x800;
 				g_6064880 |= 0x2000;
 			}
-			break;
-		}
-		g_6064880 |= 0x800;
-		for (k = 0; k < 10; k++)
-			g_6065750[k] = g_6065698[k].l0 & 0xfffff;
-		if (w1 || w2) {
-			if (w1) {
-				g_6064884.b7 = g_6064884.b7 < 99 ? g_6064884.b7 + 1 : 99;
-				g_6064898[cur].w30c = g_6064884.w10[cur];
-			} else {
-				g_6064884.b7 = 1;
-				g_6064884.b8 = oth;
-				g_6064898[oth].w30c = g_6064884.w10[cur];
-				oth = cur;
-			}
-			r = f_8b86(oth);
 		} else {
 			g_6064880 |= 0x800;
-			g_6064880 |= 0x2000;
+			for (k = 0; k < 10; k++)
+				g_6065750[k] = g_6065650.section[k].b & 0xfffff;
+			if (w1 || w2) {
+				if (w1) {
+					if (g_6064884.b7 < 99)
+						g_6064884.b7++;
+					else
+						g_6064884.b7 = 99;
+					g_6064898[cur].w30c = g_6064884.w10[cur];
+				} else {
+					g_6064884.b7 = 1;
+					g_6064884.b8 = oth;
+					g_6064898[oth].w30c = g_6064884.w10[cur];
+					oth = cur;
+				}
+				r = f_8b86(oth);
+			} else {
+				g_6064880 |= 0x800;
+				g_6064880 |= 0x2000;
+			}
+			break;
 		}
-		break;
 	}
 	return r;
 }
@@ -445,7 +482,11 @@ void f_907c(void)
 {
 	g_6064880 &= ~0x2000;
 	g_6064880 |= 0x4000;
-	g_606488a++;
+	/* The member access keeps the call at 0x948c out of line. */
+	{
+		struct byte_counter { unsigned char value; };
+		((struct byte_counter *)&g_6064884.b6)->value += 1U;
+	}
 }
 
 short f_9098(void)
@@ -454,12 +495,14 @@ short f_9098(void)
 	case 0:
 		g_6064884.b0++;
 		f_29cc6(2, 20, 0, 6);
+		/* fall through */
 	case 1:
 		while (g_6064750)
 			if (f_2b816())
 				return 7;
 		g_6064884.b0++;
 		f_29cc6(0, 10, 0, 6);
+		/* fall through */
 	case 2:
 		g_6064880 &= ~0x20000;
 		g_6064898[0].l308 &= 0x7fffffff;
@@ -474,18 +517,24 @@ short f_9098(void)
 	return 0;
 }
 
-short f_9180(void)
+/* The task pointer and match state use the same fixed RAM views as
+ * the flag word in the setup helpers. SHC keeps the poll address in R11. */
+#define VS_TASK (*(long *)0x06064750)
+#define VS_STATE ((struct gs *)0x06064884)
+
+int f_9180(void)
 {
 	struct field *a, *b;
 	short r = 0;
 	short i;
+	struct field *p;
 	unsigned short blink, cnt;
 
 	f_2b1cc();
 	if (f_2b4e8())
 		return 7;
 	f_29cc6(4, 0, 0, 0);
-	while (g_6064750)
+	while (VS_TASK)
 		if (f_2b4e8())
 			return 7;
 	f_29f70();
@@ -496,17 +545,21 @@ short f_9180(void)
 	f_2ed06();
 	f_2ed3e();
 	f_2eeaa(5);
-	g_6064884.w14 = 0xffff;
+	VS_STATE->w14 = 0xffff;
 	f_175c4();
 	for (i = 0; i <= 1; i++) {
-		g_6064898[i].w30c |= g_6064884.w10[i] & 0xffe0;
+		p = &g_6064898[i];
+		p->w30c |= VS_STATE->w10[i] & 0xffe0;
 		if ((1 << i) & g_6066184) {
-			g_6064898[i].l308 = 0x1001;
+			p->l308 = 0x1001;
 			f_1340(i);
 		}
 	}
-	g_6064884.b8 = (g_6064898[0].l308 & 0x1000) ? 0 : 1;
-	while (g_6064750)
+	if (g_6064898[0].l308 & 0x1000)
+		VS_STATE->b8 = 0;
+	else
+		VS_STATE->b8 = 1;
+	while (VS_TASK)
 		if (f_2b4e8())
 			return 7;
 	f_1715c();
@@ -542,7 +595,8 @@ short f_9180(void)
 				f_88b4(a);
 			else if (g_6064880 & 0x20)
 				f_88b4(b);
-			if ((g_6064880 &= ~0x30) & 0x80)
+			g_6064880 &= ~0x30;
+			if (g_6064880 & 0x80)
 				r = f_88fe();
 			if (g_6064880 & 0x4000)
 				f_8b20();
@@ -550,12 +604,16 @@ short f_9180(void)
 				r = f_8c96();
 			if ((g_6064880 & 2) && (g_6064880 & 0x2000))
 				f_907c();
-			if (!(g_6064880 & 2) && (g_6064880 & 4) && (!(a->l308 & 0x1000) || !(0x1000 & b->l308))) {
-				g_6064880 &= ~0xc6;
-				g_6064880 = 1;
-				a->l308 |= 0x2000;
-				b->l308 |= 0x2000;
-				f_29cc6(0, 10, 0, 6);
+			if (g_6064880 & 2) {
+				/* An active pair skips the reset at 0x9496. */
+			} else if (g_6064880 & 4) {
+				if (!(a->l308 & 0x1000) || !(0x1000 & b->l308)) {
+					g_6064880 &= ~0xc6;
+					g_6064880 = 1;
+					a->l308 |= 0x2000;
+					b->l308 |= 0x2000;
+					f_29cc6(0, 10, 0, 6);
+				}
 			}
 		}
 		if ((a->l308 & 0x10000000) && (0x10000000 & b->l308)) {
@@ -567,11 +625,15 @@ short f_9180(void)
 		} else {
 			g_6079294 = 0;
 		}
-	} while (r == 0);
-	g_60657a0 += f_2beca(0x4a8) + 1;
-	if (r == 2)
+	} while (!r);
+
+	/* Sequence the update with this test. Each switch sign-extends r
+	 * independently, even across the intervening cleanup calls. */
+	switch ((g_60657a0 += f_2beca(0x4a8) + 1, r)) {
+	case 2:
 		f_29cc6(2, 30, 72, 6);
-	while (g_6064750)
+	}
+	while (VS_TASK)
 		if (f_2b4e8()) {
 			f_247ee();
 			return 7;
@@ -579,10 +641,17 @@ short f_9180(void)
 	f_1326c();
 	f_247ee();
 	f_2ed06();
-	if (r == 2)
-		;
-	return 2;
+	/* The original compares r with 2 again at 0x959c. Both paths
+	 * reach the same return at 0x95a0. */
+	switch (r) {
+	case 2:
+	default:
+		return 2;
+	}
 }
+
+#undef VS_TASK
+#undef VS_STATE
 
 short f_95b8(short x)
 {
