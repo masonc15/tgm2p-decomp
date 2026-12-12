@@ -95,7 +95,6 @@
 0x0131e8 c-range src/save_checksum_131e8.c
 0x01326c asm
 0x013378 c-range src/save_checksum_131e8.c
-0x013380 asm
 0x013484 c    src/rank_13484.c
 0x0149b4 c    src/rank_149b4.c
 0x014b10 c-range src/rank_switch_14b10.c

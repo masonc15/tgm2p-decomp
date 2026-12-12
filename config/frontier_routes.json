@@ -125,12 +125,16 @@
     },
     {
       "address": "0x13380",
-      "state": "parked-semantic-boundaries-checked",
+      "state": "accepted",
       "class": "paired-middle-pass-allocation",
-      "evidence": "docs/research/2026-10-10-predicate-semantic-round.md",
-      "observation": "Best16diff and old30diff agree with ROM on376controlled EEPROM/checksum/fallback states; independent links/oracle/six sensitivity controls pass. Both still fail strict admission. Paired first/third-loop swaps already localized to MDL in save-reader-materialization notes.",
+      "evidence": "docs/research/2026-12-12-save-reader-match.md",
+      "observation": "The entire 260-byte reader matches. Bind each buffer inside OFS, increment the first counter with i = i + 1, and copy the first and third offsets into the short call argument. The 0x13378-0x13484 range also retains the existing dirty setter.",
       "do_not_repeat": "Prior width/prototype/increment/pointer/helper families or same semantic domain as if new. Gate/dirty pairing is not exhaustive.",
-      "next_question": "Require a new genuine producer mechanism realizing paired MDL priority/lifetime changes while preserving exact context and protected140bytes; otherwise select another owner."
+      "next_question": "Keep the exact reader, checksum and dirty setter while recovering the writer at 0x1326c.",
+      "supporting_evidence": [
+        "docs/research/2026-10-10-predicate-semantic-round.md",
+        "docs/research/2026-10-05-save-reader-materialization.md"
+      ]
     },
     {
       "address": "0x7fa0",

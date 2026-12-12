@@ -524,6 +524,23 @@ class PrefixCompileTests(unittest.TestCase):
             dict(pc=0x1337a, target=0x13418, size=4, value='060794bc')])
         self.assertEqual(manifest.get('tail_proofs', []), [])
 
+    def test_save_reader_retains_only_dirty_setter_and_reader(self):
+        names, manifest = self.run_case('save_checksum_131e8.c', 0x13378, 0x13484,
+                                        context_start=0x131e8)
+        self.assertEqual(manifest['functions'], ['_f_13378', '_f_13380'])
+        self.assertIn('_f_13378', names)
+        self.assertIn('_f_13380', names)
+        self.assertNotIn('_f_131e8', names)
+        self.assertNotIn('_f_1326c', names)
+        self.assertEqual(manifest['kept_bytes'], 268)
+        self.assertEqual(manifest['context_bytes'], 668)
+        self.assertEqual(manifest['literal_dependencies'], [])
+        with self.assertRaisesRegex(PrefixError, 'differs from ROM'):
+            self.run_case('save_checksum_131e8.c', 0x13378, 0x13484,
+                          context_start=0x131e8,
+                          mutation=('f_3068c(o, (unsigned char *)(p), 8);',
+                                    'f_3068c(o, (unsigned char *)(p), 6);'))
+
     def test_reviewed_effect_tail_target_has_real_entry_and_context(self):
         import build
         self.assertEqual(build.reviewed_tail_functions()['_f_20250'], 0x20250)

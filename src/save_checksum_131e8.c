@@ -94,21 +94,27 @@ int f_13380(void)
 	short o;
 	int i;
 	void *p;
+	short offset;
+
+	/* Copy the first and third offsets into the call argument separately.
+	 * SHC allocates the two loop temporaries differently without the copy. */
 
 	o = OFS(&E.sum);
 	f_3068c(o, (unsigned char *)(&s), 2);
 	E.sum = s;
-	for (i = 0; i < 19; i++) {
-		p = E.t44[i];
-		f_3068c(OFS(p), (unsigned char *)(p), 8);
+	for (i = 0; i < 19; i = i + 1) {
+		offset = OFS(p = E.t44[i]);
+		o = offset;
+		f_3068c(o, (unsigned char *)(p), 8);
 	}
 	for (i = 0; i < 3; i++) {
-		p = E.tdc[i];
-		f_3068c(OFS(p), (unsigned char *)(p), 8);
+		offset = OFS(p = E.tdc[i]);
+		f_3068c(offset, (unsigned char *)(p), 8);
 	}
 	for (i = 0; i < 3; i++) {
-		p = &E.tf4[i];
-		f_3068c(OFS(p), (unsigned char *)(p), 2);
+		offset = OFS(p = &E.tf4[i]);
+		o = offset;
+		f_3068c(o, (unsigned char *)(p), 2);
 	}
 	if (s != f_131e8()) {
 		f_11fe8();
