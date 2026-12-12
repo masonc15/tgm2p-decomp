@@ -782,9 +782,42 @@ class PrefixCompileTests(unittest.TestCase):
                          [dict(pc=0x10644, target=0x1076c, size=2, value='011d')])
         self.assertEqual(manifest.get('tail_proofs', []), [])
 
+    def test_hud_counter_selection_checks_marker_pool(self):
+        names, manifest = self.run_case('hud_ranges_f958.c', 0x1050e, 0x105ba,
+                                       context_start=0xf958)
+        self.assertEqual(manifest['functions'], ['_f_1050e'])
+        self.assertIn('_f_1050e', names)
+        self.assertNotIn('_f_105ba', names)
+        self.assertNotIn('_f_10788', names)
+        self.assertEqual(manifest['kept_bytes'], 172)
+        self.assertEqual(manifest['context_bytes'], 7104)
+        self.assertEqual(manifest['literal_dependencies'], [
+            dict(pc=0x10516, target=0x105f4, size=4, value='06060008'),
+            dict(pc=0x10520, target=0x105f8, size=4, value='06010e1c'),
+            dict(pc=0x10524, target=0x105e8, size=2, value='030e'),
+            dict(pc=0x10528, target=0x105fc, size=4, value='0602d310'),
+            dict(pc=0x10534, target=0x10600, size=4, value='06060040'),
+            dict(pc=0x1053c, target=0x105e8, size=2, value='030e'),
+            dict(pc=0x10548, target=0x105ea, size=2, value='0314'),
+            dict(pc=0x1054c, target=0x10604, size=4, value='000a6ecc'),
+            dict(pc=0x10554, target=0x105ea, size=2, value='0314'),
+            dict(pc=0x10558, target=0x10608, size=4, value='000a6ed8'),
+            dict(pc=0x10566, target=0x1060c, size=4, value='06064760'),
+            dict(pc=0x10568, target=0x10610, size=4, value='06064761'),
+            dict(pc=0x1056c, target=0x10614, size=4, value='0606003e'),
+            dict(pc=0x1057c, target=0x105e8, size=2, value='030e'),
+            dict(pc=0x10594, target=0x105ea, size=2, value='0314'),
+            dict(pc=0x10598, target=0x10618, size=4, value='000a6f20'),
+            dict(pc=0x105a0, target=0x105ea, size=2, value='0314'),
+            dict(pc=0x105a4, target=0x1061c, size=4, value='000a6efc'),
+        ])
+        self.assertEqual(manifest.get('tail_proofs', []), [])
+
     def test_hud_unmatched_predecessor_stays_rejected(self):
-        with self.assertRaisesRegex(PrefixError, 'differs from ROM'):
+        # Reproduce the old four differing bytes before the marker.
+        with self.assertRaisesRegex(PrefixError, 'differs from ROM at 0x10566'):
             self.run_case('hud_ranges_f958.c', 0x1050e, 0x1065e,
+                          mutation=('((short *)p)[0x314 / sizeof(short)]', 'p->pos[0]'),
                           context_start=0xf958)
 
     def test_checksum_callback_middle_range_uses_genuine_context(self):

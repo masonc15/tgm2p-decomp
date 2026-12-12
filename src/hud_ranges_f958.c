@@ -1,6 +1,6 @@
 /* rom: 0xf958 len: 0x1bc0 func: f_f958 context-rom: 0xf958 flags: -macsave=1 -optimize=1 -speed */
-/* Five strict retained ranges: 103d0-1050e, 105ba-1065e, 1065e-10788,
- * 10942-10b28,
+/* Six strict retained ranges: 103d0-1050e, 1050e-105ba, 105ba-1065e,
+ * 1065e-10788, 10942-10b28,
  * 10d94-11254. All other functions are genuine unexported compiler context. */
 /* Genuine full HUD/VM compiler context (archived agent A): the HUD/VM source file 0xf958-0x11518.  f_10de6 calls f_f958..f_100a4 with
  * non-hoisted jsr through the pool, so they are in the same source file as the HUD code. */
@@ -420,7 +420,7 @@ void f_103d0(void)
 
 void f_1050e(struct pl *p)
 {
-	int a, b, v;
+	int v;
 
 	if (!(g_6060008 & 0x60))
 		return;
@@ -428,17 +428,16 @@ void f_1050e(struct pl *p)
 		if (p->b30e == 0)
 			f_1159c((long)((struct frame *)0xa6ecc), 100, p->pos[0], 0, 125);
 		else
-			f_1159c((long)((struct frame *)0xa6ed8), 100, p->pos[0], 0, 125);
+			/* The word view of pos[0] preserves the following counter loads. */
+			f_1159c((long)((struct frame *)0xa6ed8), 100, ((short *)p)[0x314 / sizeof(short)], 0, 125);
 		return;
 	}
-	a = g_6064760;
-	b = g_6064761;
 	if (g_6060034[5] == 0)
-		v = a + b;
+		v = g_6064760 + g_6064761;
 	else if (!p->b30e)
-		v = a;
+		v = g_6064760;
 	else
-		v = b;
+		v = g_6064761;
 	if ((unsigned char)v)
 		f_1159c((long)((struct frame *)0xa6f20), 100, p->pos[0], 0, 125);
 	else

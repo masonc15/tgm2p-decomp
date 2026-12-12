@@ -281,6 +281,8 @@ Other verified spans use the unchanged range checks:
 | `src/savestats_211a2.c` | `0x211a2`–`0x21206` | 100 | `0x21170` |
 | `src/checksum_30c2e.c` | `0x30c2e`–`0x30d40` | 274 | `0x30880` |
 | `src/hud_ranges_f958.c` | `0x103d0`–`0x1050e` | 318 | `0xf958` |
+| `src/hud_ranges_f958.c` | `0x1050e`–`0x105ba` | 172 | `0xf958` |
+| `src/hud_ranges_f958.c` | `0x105ba`–`0x1065e` | 164 | `0xf958` |
 | `src/hud_ranges_f958.c` | `0x1065e`–`0x10788` | 298 | `0xf958` |
 | `src/hud_ranges_f958.c` | `0x10942`–`0x10b28` | 486 | `0xf958` |
 | `src/hud_ranges_f958.c` | `0x10d94`–`0x11254` | 1,216 | `0xf958` |

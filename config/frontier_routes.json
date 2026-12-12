@@ -147,15 +147,16 @@
     },
     {
       "address": "0x1050e",
-      "state": "parked-until-reservation-and-pool-order-evidence",
+      "state": "accepted",
       "class": "scratch-selection-and-stage-state",
-      "evidence": "research/2026-10-13-hud-native-auth/REPORT.md",
-      "observation": "Actual SHC child hardware trace authenticates all7104 native bytes and1055 scratch predictions. Consumed inline controls recover addressregister pairing but reorder pools/add formalcopy and move105ba to105bc; strict rejects. Named register storage on genuine inline pointer formal leaves all7104 bytes identical to prior B-helper: pointer copy, reversed pool, successor+2 unchanged; eight-stage transfer closed. Scalar ABI control for accepted input/draw callees leaves actual172byte target identical; earlier bodies grow8, targetroot10516,170nominaldiff. Eight native stages, zero gain.",
+      "evidence": "docs/research/2026-12-12-hud-counter-match.md",
+      "observation": "A word-indexed position read in the preceding branch and direct counter expressions reproduce all 172 bytes with the correct address order.",
       "do_not_repeat": "Old source matrices, broken stage replays, and both consumed inline scalar-argument controls without a prediction preserving original pool order and removing formalcopy. Joint short-input/long-coordinate declaration correction is closed; actual target mechanism unchanged.",
-      "next_question": "Recover genuine expression graph changing reservation order while preserving pool emission order and omitting pointer-formal copy; native trace authenticity is resolved.",
+      "next_question": "Preserve the two signed byte reads and 18 literal loads from the marker pool.",
       "supporting_evidence": [
         "research/2026-10-13-hud-inline-binding/REPORT.md",
-        "docs/research/2026-10-17-hud-scalar-call-abi.md"
+        "docs/research/2026-10-17-hud-scalar-call-abi.md",
+        "research/2026-10-13-hud-native-auth/REPORT.md"
       ]
     },
     {

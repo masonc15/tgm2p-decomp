@@ -72,7 +72,7 @@
 0x0100a4 c    src/f_100a4.c
 0x0101b8 c    src/hud_101b8.c
 0x0103d0 c-range src/hud_ranges_f958.c
-0x01050e asm
+0x01050e c-range src/hud_ranges_f958.c
 0x0105ba c-range src/hud_ranges_f958.c
 0x01065e c-range src/hud_ranges_f958.c
 0x010788 asm
