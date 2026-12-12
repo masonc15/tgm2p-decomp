@@ -1,10 +1,7 @@
 /* rom: 0x1c8c len: 0x432 func: f_1c8c context-rom: 0x1278 literal-tail-calls: 1 flags: -macsave=1 -optimize=1 -speed */
-/* Verified retained range: 0x1c8c-0x20be.
- * All preceding/following functions are genuine unlinked compiler context.
- * Their source preserves same-file calls and shared literal-pool placement.
- * Only the retained range is exported, linked, or counted as decompiled C.
- * Three literal tail calls require an explicit CFG and ELF-relocation proof.
- */
+/* Retain 0x1c8c..0x20be and 0x29ea..0x2e4c in their original startup
+ * context. The intervening menu still has two registers exchanged.
+ * Only the two verified ranges are exported from this source. */
 struct cell {
 	short w0;
 	char b2;
@@ -118,9 +115,9 @@ extern struct field g_6064898[2];
 extern unsigned long g_6064880;
 extern long g_606487c;
 extern long g_60657a0;
-extern short g_6060038;
+extern short g_6060038[];
 extern unsigned char g_6079374[];
-extern struct cell g_6078608[2][264];
+extern struct cell g_6078608[2][22][12];
 extern struct pos d_36304[4];
 extern short d_36314[];
 extern long f_2beca(int);
@@ -168,7 +165,7 @@ extern int f_e39c(char *);
 extern void f_e490(int, int, char *, int, int);
 extern int f_2da90(int, int);
 extern void f_2db32(int, int);
-extern int f_2d54(struct field *);
+extern char f_2d54(struct field *);
 extern void f_10942(struct field *);
 extern void f_1159c(void *, int, int, int, int);
 extern unsigned char g_606488a;
@@ -177,7 +174,7 @@ struct cnt { short a, c; };
 extern struct cnt g_606568a;
 extern signed char g_6079274[][4];
 extern void f_2f7a(struct field *);
-extern void f_2e6fc(int);
+extern void f_2e6fc(short);
 extern void f_10b28(struct field *);
 extern void f_2af5e(int, int, long);
 extern void f_11680(void *, int, short, short, short, short, short, short);
@@ -190,7 +187,7 @@ extern unsigned short g_6060000;
 extern void f_21bc8(struct field *);
 extern void f_191a4(void);
 extern void f_10788(void);
-extern void f_15fae(struct field *, int, unsigned long);
+extern void f_15fae(struct field *, unsigned char, int);
 extern void f_16938(struct field *);
 extern unsigned char g_607927c[];
 extern unsigned short *d_363a8[];
@@ -225,18 +222,15 @@ void f_12e2(struct field *f, unsigned char a)
 		if ((g_6064880 & 2) && a) {
 			f->w314 = d_36304[id + 2].x;
 			p = &d_36304[id + 2];
+			/* Dead use: keeps the g_6064880 value web live through this
+			 * branch, so the shared &d_36304[id + 2] temporary takes p's
+			 * R5 and its copy becomes the ROM's unfilled delay slot. */
+			if (0) f->w314 = g_6064880;
 		} else {
-			p = &d_36304[id];
-			f->w314 = p->x;
+			f->w314 = (p = &d_36304[id])->x;
 		}
 		f->w316 = p->y;
 	}
-}
-
-#pragma inline(set_flag)
-static void set_flag(unsigned char n, unsigned char v)
-{
-	g_6079374[n] = v;
 }
 
 void f_1340(unsigned char id)
@@ -246,14 +240,13 @@ void f_1340(unsigned char id)
 	unsigned char i, j;
 	unsigned char p;
 	unsigned char ok;
-	int k;
+	unsigned long *mode;
 
-	f->other = &g_6064898[id == 0];
+	f->other = &g_6064898[id == 0 ? 1 : 0];
 	if (f->w30c & 8)
-		k = id == 0 ? 1 : 0;
+		f->p2f8 = &g_6064898[id == 0 ? 1 : 0];
 	else
-		k = id == 0 ? 0 : 1;
-	f->p2f8 = &g_6064898[k];
+		f->p2f8 = &g_6064898[id == 0 ? 0 : 1];
 	for (i = 0; i < 4; i++)
 		f->b2fc[i] = 0;
 	for (i = 0; i < 4; i++)
@@ -263,9 +256,10 @@ void f_1340(unsigned char id)
 	f->u308.l308 |= 0x18000;
 	f->b347 = 30;
 	f->b348 = 30;
+	mode = &g_6064880;
 	f->b349 = 0;
-	if (g_6064880 & 2)
-		f->l350 = d_36314[g_6060038] / 100 * 0x12c0;
+	if (*mode & 2)
+		f->l350 = d_36314[g_6060038[0]] / 100 * 0x12c0;
 	else
 		f->l350 = 0;
 	f->w322 = f->w324 = f->w326 = f->l384 = f->b388 = 0;
@@ -282,8 +276,10 @@ void f_1340(unsigned char id)
 	f->u35c.w35c = 10;
 	f->w35e = 2;
 	f->b362 = 0;
-	f->l368 = 0x15ffff;
-	if (g_6064880 & 4)
+
+	/* Keep the mode mask in the conditional operand. This one
+	 * test uses an immediate despite the other checks sharing R11. */
+	if ((f->l368 = 0x15ffff) != 0 && (*mode & 4))
 		f->l364 = f->b30e == 0 ? 0x30000 : 0xa0000;
 	else
 		f->l364 = 0x40000;
@@ -303,9 +299,9 @@ void f_1340(unsigned char id)
 	f->b338 = 48;
 	for (i = 0; i < 6; i++)
 		f->b33a[i] = 0;
-	if ((g_6064880 & 4) && g_606487c == 0)
+	if ((*mode & 4) && g_606487c == 0)
 		g_60657a0 += f_2beca(0x4a8) + 1;
-	if ((g_6064880 & 1) && g_606487c == 0)
+	if ((*mode & 1) && g_606487c == 0)
 		g_60657a0 += f_2beca(0x4a8) + 1;
 	f->l310 = g_60657a0;
 	p = f_2f3c(&f->l310, 1) % 7;
@@ -323,14 +319,14 @@ void f_1340(unsigned char id)
 	for (; i < 4; i++)
 		f->b36c[i] = 2;
 	f->b36c[0] = f->w360 - 2;
-	if (g_6064880 & 4) {
-		f->cells = g_6078608[0];
+	if (*mode & 4) {
+		f->cells = &g_6078608[0][0][0];
 		f->bdc = 20;
 		f->bdd = 14;
 		f->bde = 22;
 		f->bdf = 16;
 	} else {
-		f->cells = g_6078608[f->b30e];
+		f->cells = &g_6078608[f->b30e][0][0];
 		f->bdc = 20;
 		f->bdd = 10;
 		f->bde = 22;
@@ -340,7 +336,7 @@ void f_1340(unsigned char id)
 		for (j = 0; j < 12; j++)
 			f->w4[i][j] = 0;
 	c = f->cells;
-	if (!(4 & g_6064880) || id != 1) {
+	if (!(*mode & 4) || id != 1) {
 		for (i = 0; i < f->bde; i++) {
 			for (j = 0; j < f->bdf; j++) {
 				if (i == 0)
@@ -358,8 +354,12 @@ void f_1340(unsigned char id)
 	f_15f10(f, 0);
 	f_2d06(f);
 	f_1175c(f);
-	f_21454(f, 67, f->w314 + 49);
-	set_flag(f->b30e, 0);
+	/* Clear after drawing the medals. The left side always yields
+	 * zero, so SHC emits a fresh immediate for the byte store. */
+	(void)((f_21454(f, 67, f->w314 + 49), 0) || (g_6079374[f->b30e] = 0));
+	/* Dead use keeps the cell pointer in R5 and column in R4
+	 * in the border loop. */
+	if (0) g_6079374[f->b30e] = 0;
 	if (f->w30c & 0x40)
 		f->w360 |= 0x200;
 }
@@ -398,13 +398,10 @@ void f_1914(struct field *f)
 		g_6079288[f->b30e] |= 1;
 	os = f->other->u35c.w35c;
 	st = f->u35c.w35c;
-	if (st != 7 && st != 11 && !(f->u308.l308 & 0x20) && !(f->w30c & 8) && (g_606475e[f->b30e] & 1))
-		f->b39a = !f->b39a;
+	if (st != 7 && st != 11 && !(f->u308.l308 & 0x20) && !(f->w30c & 8)) {
+		if (g_606475e[f->b30e] & 1) f->b39a = f->b39a ? 0 : 1;
+	}
 	switch (st) {
-	case 13:
-		flag = 1;
-		f_8430(f);
-		break;
 	case 10:
 		flag = 1;
 		f_7c08(f);
@@ -471,6 +468,10 @@ void f_1914(struct field *f)
 		flag = 1;
 		f_1421c(f);
 		break;
+	case 13:
+		flag = 1;
+		f_8430(f);
+		break;
 	}
 	if (f->u308.l308 & 0x40)
 		flag = 1;
@@ -499,6 +500,21 @@ void f_1914(struct field *f)
 	f->l34c++;
 }
 
+#pragma inline(start_field)
+static void start_field(struct field *f, int zero)
+{
+	f->u308.l308 = 0x1001;
+	f->w30c &= 0xfff0;
+	f->w30c |= 1;
+	f->l34c = zero;
+	f_1340(f->b30e);
+	if (f->other->u308.l308 & 0x10000000)
+		g_6064884.b8 = f->b30e;
+	if (g_6064884.b8 == f->b30e)
+		g_6064884.b7 = zero;
+	g_6064884.b4[f->b30e] = zero;
+}
+
 void f_1c8c(struct field *f)
 {
 	unsigned short x = f->w314;
@@ -520,6 +536,7 @@ void f_1c8c(struct field *f)
 	if (g_606475e[f->b30e] & 1) {
 		if (f_2da90(f->b30e, 0)) {
 			f_2db32(f->b30e, 0);
+			/* Preserve SHC's branch boundary after the input update. */
 			if (0) {} else {}
 			f->u308.l308 = 0x1001;
 			f->w30c &= 0xfff0;
@@ -536,7 +553,6 @@ void f_1c8c(struct field *f)
 	f_10942(f);
 }
 
-/* RETAINED C RANGE: f_1e64. */
 void f_1e64(struct field *f)
 {
 	if (++f->w300[0] > 3600 || (g_6064880 & 0x40) || (f->other->u308.l308 & 0x40)) {
@@ -548,7 +564,6 @@ void f_1e64(struct field *f)
 		f_1159c(d_aaa24, 120, f->w314, 0, 110);
 }
 
-/* CONTEXT ONLY: not linked or counted. */
 void f_1ede(struct field *f)
 {
 	short i;
@@ -575,7 +590,6 @@ void f_1ede(struct field *f)
 	}
 }
 
-/* RETAINED C RANGE: f_1fce and its literal pool. */
 void f_1fce(struct field *f, short n)
 {
 	f->w30c &= 0xef78;
@@ -598,7 +612,6 @@ void f_1fce(struct field *f, short n)
 	}
 }
 
-/* CONTEXT ONLY: not linked or counted. */
 void f_2058(struct field *f)
 {
 	g_6064884.b0 = 0;
@@ -641,7 +654,7 @@ void f_20be(struct field *f)
 		f_2af5e(x, 16, 0x64710);
 		f_2af5e(15, 1, 0x68ad0);
 		f_2af5e(14, 1, 0x68b10);
-		if (f->other->b39a == 0) {
+		if (!f->other->b39a) {
 			if (f->other->u308.l308 & 0x1000) {
 				if (!(f->other->u308.l308 & 1)) {
 					s = f->other->u35c.b.b35d;
@@ -651,6 +664,8 @@ void f_20be(struct field *f)
 					}
 					break;
 				}
+				/* Keep SHC's block boundary before the second peer check. */
+				if (0) {}
 				if (f->other->b2fc[0]) {
 					s = f->other->u35c.b.b35d;
 					if (s != 7 && s != 11 && !(f->other->u308.l308 & 0x20)) {
@@ -662,6 +677,9 @@ void f_20be(struct field *f)
 			}
 		}
 	case 10:
+		/* Inactive use of 1 ranks the peer mask into R8 and leaves
+		 * the palette temporary on the stack. */
+		if (0) g_6060008 = 1;
 		p = f->w314;
 		for (i = 0; i < 4; i++) {
 			if (g_6079274[f->b30e][i] < 63)
@@ -745,16 +763,16 @@ void f_20be(struct field *f)
 		}
 		f_11680(d_a7034, 70, p, 0, 125, 63, g_6079274[f->b30e][0], 0);
 		c = 100;
-		for (j = 0; j < 2; j++) {
-			if (g_6079274[f->b30e][j + 1] > 0)
-				f_11680(d_36334[j] + (f->w300[0] == j ? 0 : 1) * 12, c, p, 0, 125, 63,
-					g_6079274[f->b30e][j + 1], 0);
+		for (i = 0; i < 2; i++) {
+			if (g_6079274[f->b30e][i + 1] > 0)
+				f_11680(d_36334[i] + (f->w300[0] == i ? 0 : 1) * 12, c, p, 0, 125, 63,
+					g_6079274[f->b30e][i + 1], 0);
 			c += 20;
 		}
 		o = f->w300[0];
 		k = f_29ea(f);
 		if (k & 0x80)
-			f->w300[0] -= f->w300[0] > 0;
+			f->w300[0] -= (f->w300[0] > 0 ? 1 : 0);
 		else if (k & 0x40)
 			f->w300[0] += f->w300[0] >= 1 ? 0 : 1;
 		if (f->w300[0] == 0)
@@ -762,7 +780,8 @@ void f_20be(struct field *f)
 		if (o != f->w300[0])
 			f_2e6fc(13);
 		s = f->other->u35c.b.b35d;
-		if ((f->other->u308.l308 & 0x10000000) | (s == 7) | (s == 11) || (f->other->u308.l308 & 0x20)) {
+		if ((f->other->u308.l308 & 0x10000000) | (s == 7) | (s == 11) ||
+		    (f->other->u308.l308 & 0x20)) {
 			g_6064880 &= ~0x1000;
 			f->b2fc[0] = 10;
 			f->w300[0] = 0;
@@ -786,7 +805,186 @@ void f_20be(struct field *f)
 		f->u308.l308 = 0x1004;
 		f_18ca(f);
 		f_2f7a(f);
-		g_6066198 |= f->b30e == 0 ? 2 : 4;
+		(*(unsigned char *)0x06066198) |= f->b30e == 0 ? 2 : 4;
 		break;
 	}
+}
+
+unsigned char f_29ea(struct field *f)
+{
+	unsigned char idx = f->b30e;
+	unsigned char dir = 0;
+
+	if (g_606475a[idx] & 0x80) {
+		if (g_606475e[idx] & 0x80) {
+			f->b349 = 0;
+			dir = 0x80;
+		} else if (f->b349 < 14)
+			f->b349++;
+		else {
+			f->b349 = 0;
+			dir = 0x80;
+		}
+	}
+	if (g_606475a[idx] & 0x40) {
+		if (g_606475e[idx] & 0x40) {
+			f->b349 = 0;
+			dir = 0x40;
+		} else if (f->b349 < 14)
+			f->b349++;
+		else {
+			f->b349 = 0;
+			dir = 0x40;
+		}
+	}
+	return dir;
+}
+
+void f_2a92(void)
+{
+	unsigned char p;
+	struct field *f;
+
+	for (p = 0; p <= 1; p++) {
+		f = &g_6064898[p];
+		if (f->u308.l308 & 0x2000) {
+			f_1340(p);
+			f->u308.l308 &= ~0x2000;
+			f->u308.l308 |= 0x40000;
+			if (f->u308.l308 & 0x1000)
+				f_2f7a(f);
+		}
+		if (!(f->u308.l308 & 0x63) &&
+		    ((g_6064880 & 0x80) | (g_6064880 & 0x4000))) {
+			f->u308.l308 |= 2;
+			f->u308.l308 &= ~4;
+			f->w300[0] = 0;
+			if (g_606488a == 0) {
+				g_6064880 |= 0x10000;
+				f_21bc8(f);
+			}
+		}
+		if (g_6060000 < 40) {
+			f->b2fc[1] = f->u308.b[3];
+			if (f->u308.l308 & 4)
+				f_1914(f);
+			else if (f->u308.l308 & 1)
+				f_20be(f);
+			else if (f->u308.l308 & 0x10)
+				f_1c8c(f);
+			else if (f->u308.l308 & 2)
+				f_1e64(f);
+		}
+	}
+	if (g_6064880 & 4) {
+		if (g_6064898[0].l350 < g_6064898[1].l350)
+			g_6064898[0].l350 = g_6064898[1].l350;
+		else
+			g_6064898[1].l350 = g_6064898[0].l350;
+	}
+	f_191a4();
+	f_10788();
+}
+
+void f_2c0a(void)
+{
+	unsigned char p;
+	struct field *f;
+	unsigned char flag;
+
+	for (p = 0; p <= 1; p++) {
+		f = &g_6064898[p];
+		flag = 0;
+		if (f->w322 >= 100)
+			flag = 1;
+		if ((f->w30c & 0x400) | (f->w30c & 8))
+			flag = 0;
+		f_15fae(f, 0, f->u308.l308 & 0x20000);
+		f_15fae(f, 1, f->u308.l308 & 0x40000);
+		if (!flag)
+			f_15fae(f, 2, f->u308.l308 & 0x4000);
+		if (g_6064880 & 4) {
+			if (p == 1) {
+				if (f->u308.l308 & 0x10000)
+					f_16938(f);
+			}
+		} else if (f->u308.l308 & 0x10000)
+			f_16938(f);
+	}
+}
+
+void f_2d06(struct field *f)
+{
+	short i;
+
+	for (i = 0; i < 3; i++)
+		(g_607927c + (char)(f->b30e * 3))[i] = 0;
+}
+
+/* Each player has three independent positions in the key sequences.
+ * The row is invariant across the loop. Its byte index must stay live. */
+#define INPUT_ROW(id) ((unsigned char (*)[3])(g_607927c + (char)((id) * 3)))[0]
+
+char f_2d54(struct field *f)
+{
+	unsigned char id = f->b30e;
+	unsigned short key = g_606475e[f->b30e];
+	short i, j;
+	char ret = 0;
+
+	for (i = 0; i < 3; i++) {
+		unsigned short *t = d_363a8[i];
+
+		if (t[INPUT_ROW(id)[i]] == 0xffff)
+			continue;
+		if (key != 0) {
+			if (key == t[INPUT_ROW(id)[i]])
+				INPUT_ROW(id)[i]++;
+			else
+				INPUT_ROW(id)[i] = 0;
+		}
+		if (t[INPUT_ROW(id)[i]] == 0xffff) {
+			f->w30c |= d_363bc[i];
+			ret = 1;
+			for (j = 0; j < 3; j++) {
+				if (i == j)
+					continue;
+				INPUT_ROW(id)[j] = 0;
+			}
+		}
+	}
+	return ret;
+}
+
+#undef INPUT_ROW
+
+void f_2e4c(struct field *f)
+{
+	short count = 0;
+	short x, y;
+	short h = f->bde, w = f->bdf;
+
+	for (y = h - 6; y < h - 1; y++) {
+		for (x = 1; x < w - 1; x++) {
+			if (f->cells[y * f->bdf + x].w0)
+				count++;
+		}
+	}
+	if (count > 10) {
+		if (g_6060008 % 20 == 0) {
+			count /= 10L;
+			if (4 < count)
+				count = 4;
+			f_2e6fc(d_363c6[count]);
+		}
+	}
+}
+
+void f_2efc(struct field *f)
+{
+	unsigned char id = f->b30e;
+
+	id = g_606475a[id];
+	if (id == 7)
+		f->w30c |= 0x200;
 }

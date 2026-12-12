@@ -9,6 +9,7 @@
 0x001914 c-range src/startup_dispatch_1914.c
 0x001c8c c-range src/startup_tail.c
 0x0020be asm
+0x0029ea c-range src/startup_tail.c
 0x002e4c c-range src/startup_input_2efc.c
 0x002f3c c    src/rand.c
 0x002f68 c    src/f_2f68.c

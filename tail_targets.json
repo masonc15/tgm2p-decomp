@@ -112,6 +112,13 @@
       "end": 177738,
       "sha256": "0070c55beb3a9a8df14c781233ec9b939ab1f4ee13566a5dde2a88a5084d9577",
       "evidence": "Defined GLOBAL/FUNC _f_2b4e8 at retained whole-C frame_2b4e8.o .text+0, ROM 0x2b4e8; the next export _f_2b64a is at .text+0x162, so all 354 bytes in this reviewed span are compiler-verified C. The int(void) per-frame driver is called from main_loop.c and the VS unit. Genuine VS setup f_85d8 terminally transfers to it after its sound byte stores through a unique external zero-addend R_SH_DIR32 relocation at pool 0x8878 (context .text+0x2a0). Review in research/2026-10-16-85d8-fixed-lvalue/."
+    },
+    {
+      "symbol": "_f_10788",
+      "start": 67464,
+      "end": 67906,
+      "sha256": "e19a09f96cf5cdcf5c797ce1a78a8068f9872e7633f55b643ef5d8b757a845f8",
+      "evidence": "The retained C object hud_ranges_f958_010788.o defines global function _f_10788 at .text+0, linked at 0x06010008. Its 442 bytes compute the two-player HUD mask and draw the indicators before the next entry at 0x10942. The player dispatcher loads R1 at 0x2bf8 from 0x2cc0 with a zero-addend R_SH_DIR32 relocation to this entry and jumps through R1 at 0x2c06."
     }
   ],
   "boot_entries": [

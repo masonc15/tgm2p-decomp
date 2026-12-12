@@ -1119,6 +1119,39 @@ class PrefixCompileTests(unittest.TestCase):
         with self.assertRaisesRegex(PrefixError, 'indirect jump'):
             self.run_case('startup_tail.c', 0x1c8c, 0x20be, context_start=0x1278)
 
+    def test_player_input_retains_five_functions_with_reviewed_hud_target(self):
+        names, manifest = self.run_case('startup_tail.c', 0x29ea, 0x2e4c,
+                                        context_start=0x1278, literal_tail_calls=True)
+        expected = {'_f_29ea', '_f_2a92', '_f_2c0a', '_f_2d06', '_f_2d54'}
+        self.assertEqual({n for n in names if n.startswith('_f_')}, expected)
+        self.assertEqual(set(manifest['functions']), expected)
+        self.assertEqual(manifest['kept_bytes'], 1122)
+        self.assertEqual(manifest['context_bytes'], 7364)
+        self.assertEqual(manifest['prefix_sha256'],
+                         '145cfb9ae22103251d6c981171c315e7bf065df217e9a9cd49839bba182b7591')
+        self.assertEqual(manifest['literal_dependencies'], [])
+        self.assertEqual([(p['load_pc'], p['jump_pc'], p['register'], p['literal'],
+                           p['symbol'], p['addend'], p['target_rom'])
+                          for p in manifest['tail_proofs']],
+                         [(0x2bf8, 0x2c06, 1, 0x2cc0, '_f_10788', 0, 0x10788)])
+
+    def test_player_input_rejects_missing_hud_proof_or_changed_logic(self):
+        import build
+        reviewed = build.reviewed_tail_functions().copy()
+        del reviewed['_f_10788']
+        with self.assertRaisesRegex(PrefixError, 'noncanonical literal tail function at 0x2cc0'):
+            self.run_case('startup_tail.c', 0x29ea, 0x2e4c, context_start=0x1278,
+                          literal_tail_calls=True, canonical_functions=reviewed)
+        for old, new, address in [
+                ('f->b349 < 14', 'f->b349 < 15', '0x2a1b'),
+                ('0x63) &&', '0x62) &&', '0x2af3'),
+                ('f->w322 >= 100)', 'f->w322 >= 101)', '0x2c2f'),
+                ('if (i == j)', 'if (i != j)', '0x2e22')]:
+            with self.subTest(address=address):
+                with self.assertRaisesRegex(PrefixError, 'differs from ROM at ' + address):
+                    self.run_case('startup_tail.c', 0x29ea, 0x2e4c, context_start=0x1278,
+                                  mutation=(old, new), literal_tail_calls=True)
+
     def test_full_startup_range_has_three_proven_literal_tails(self):
         names, manifest = self.run_case('startup_tail.c', 0x1c8c, 0x20be,
                                        context_start=0x1278, literal_tail_calls=True)
