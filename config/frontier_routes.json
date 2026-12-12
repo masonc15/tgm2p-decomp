@@ -342,10 +342,10 @@
     },
     {
       "address": "0x16938",
-      "state": "context-only",
+      "state": "accepted",
       "evidence": "docs/research/2026-12-12-field-draw-match.md",
-      "observation": "The queued renderer shares the direct renderer frame selection and timer. The word pool starts at 0x169a4.",
-      "next_question": "Recover the flag lifetime and batch stores while retaining all 1340 bytes of the direct renderer."
+      "observation": "The queued renderer matches all 2084 bytes. The full 3424-byte unit with its direct renderer and shared pool now links as ordinary C.",
+      "next_question": "Preserve the queue cursor, size hints, signed flag and batch count. Verify both bodies and the pool together."
     },
     {
       "state": "parked-duplicate-interrupt-controls",

@@ -1,6 +1,5 @@
-/* rom: 0x163fc len: 0x53c func: f_163fc guarded-switches: 1 flags: -macsave=1 -optimize=1 -speed */
-/* Draw occupied cells directly. The second renderer supplies shared
- * literals and is compiler context only. */
+/* rom: 0x163fc len: 0xd60 func: f_163fc flags: -macsave=1 -optimize=1 -speed */
+/* Draw occupied cells directly or queue them in batches. */
 struct frame {
 	short y;
 	short x;
@@ -172,7 +171,7 @@ void f_163fc(struct field *f)
 	f_1159c(frm, y0, x0, 0x94, 60);
 }
 
-/* Context only. This renderer queues cells in batches of up to 31. */
+/* Queue cells, then submit at most 31 frames per call. */
 void f_16938(struct field *f)
 {
 	short x0, y0;
@@ -181,6 +180,7 @@ void f_16938(struct field *f)
 	struct frame *frm;
 	struct frame *wide;
 	short size;
+	int width;
 	unsigned short py;
 	short py10;
 	short x;
@@ -192,7 +192,6 @@ void f_16938(struct field *f)
 	short pal;
 	short lv;
 	short flag;
-	unsigned short k;
 
 	count = 0;
 	buf = g_6077608;
@@ -216,47 +215,57 @@ void f_16938(struct field *f)
 		else
 			size = 32;
 	}
+	/* SHC allocation hint for the shared size on both paths. */
+	if (0) size = 16;
 	f_1159c(frm, y0, x0, size, 80);
 	flag = (f->l308 & 4) == 0;
 	py = y0 - (f->height - 1) * 8 - 6;
 	for (row = 0; row < f->height; row++) {
 		x = x0 - (f->width / 2) * 8;
+		col = 0;
 		py10 = py & 0x3ff;
-		for (col = 0; col < f->width; col++) {
+		for (; col < f->width; col++) {
 			cell = f->cells[(f->height - row - 1) * f->width + col].w;
 			switch (cell & 15) {
 			case 0:
 			case 1:
 				break;
 			default:
+				/* SHC allocation hint for the column and queue cursor. */
+				if (0) {
+					if (col) buf += 31;
+				}
 				mask = 0;
 				if (row != 0 && !f->cells[(f->height - row - 2) * f->width + col].w)
 					mask = 2;
-				if (row != f->height - 1 && f->cells[(f->height - row) * f->width + col].w == 0)
+				if (row != f->height - 1 && !f->cells[(f->height - row) * f->width + col].w)
 					mask |= 1;
-				if (col != 1 && f->cells[(f->height - row - 1) * f->width + col - 1].w == 0)
+				if (col != 1 && !f->cells[(f->height - row - 1) * f->width + col - 1].w)
 					mask |= 4;
-				if (col != f->width - 2 && f->cells[(f->height - row - 1) * f->width + col + 1].w == 0)
+				width = f->width;
+				if (col != width - 2 && !f->cells[(f->height - row - 1) * width + (col + 1)].w)
 					mask |= 8;
 				frm = &d_a5d5c;
-				if (f->other->b379 != 3 && f->b379 != 0xff && !(cell & 0x1000) && !flag) {
-					switch (mask) {
-					case 4: frm = d_a5d68; break;
-					case 1: frm = d_a5d74; break;
-					case 8: frm = d_a5d80; break;
-					case 2: frm = d_a5d8c; break;
-					case 5: frm = d_a5d98; break;
-					case 9: frm = d_a5da4; break;
-					case 10: frm = d_a5db0; break;
-					case 6: frm = d_a5dbc; break;
-					case 13: frm = d_a5dc8; break;
-					case 11: frm = d_a5dd4; break;
-					case 14: frm = d_a5de0; break;
-					case 7: frm = d_a5dec; break;
-					case 3: frm = d_a5df8; break;
-					case 12: frm = d_a5e04; break;
-					case 15: frm = d_a5e10; break;
-					default: frm = &d_a5d5c; break;
+				if (f->other->b379 != 3 && f->b379 != 0xff && !(cell & 0x1000)) {
+					if (flag == 0) {
+						switch (mask) {
+						case 4: frm = d_a5d68; break;
+						case 1: frm = d_a5d74; break;
+						case 8: frm = d_a5d80; break;
+						case 2: frm = d_a5d8c; break;
+						case 5: frm = d_a5d98; break;
+						case 9: frm = d_a5da4; break;
+						case 10: frm = d_a5db0; break;
+						case 6: frm = d_a5dbc; break;
+						case 13: frm = d_a5dc8; break;
+						case 11: frm = d_a5dd4; break;
+						case 14: frm = d_a5de0; break;
+						case 7: frm = d_a5dec; break;
+						case 3: frm = d_a5df8; break;
+						case 12: frm = d_a5e04; break;
+						case 15: frm = d_a5e10; break;
+						default: frm = &d_a5d5c; break;
+						}
 					}
 				}
 				if (cell & 0x2000) {
@@ -265,9 +274,8 @@ void f_16938(struct field *f)
 				}
 				if (cell & 0x80) {
 					n = (cell & 0x70) >> 4;
-					n--;
 					pal = 0x89;
-					if (n == 0)
+					if (--n == 0)
 						w = cell & 0xff7f;
 					else {
 						w = cell & 0xff8f;
@@ -275,7 +283,8 @@ void f_16938(struct field *f)
 					}
 					f->cells[(f->height - row - 1) * f->width + col].w = w;
 				} else {
-					pal = d_3b340[(cell & 15) - 2] + 5;
+					w = cell & 15;
+					pal = d_3b340[w - 2] + 5;
 					if (f->b379 == 0xff) {
 						if (cell & 0x2000)
 							pal = d_3b356[f->cells[(f->height - row - 1) * f->width + col].b3 - 1] + 5;
@@ -290,15 +299,14 @@ void f_16938(struct field *f)
 						}
 						if (cell & 0x2000)
 							pal = d_3b356[f->cells[(f->height - row - 1) * f->width + col].b3 - 1] + 5;
-						k = f->other->b379;
-						if (k == 3 || k == 19) {
+						if (f->other->b379 == 3 || f->other->b379 == 19) {
 							if (f->cells[row * f->width + col].b2 >= 0 && f->cells[row * f->width + col].b2 <= 9) {
 								if (cell & 0x400)
 									pal = 0x80;
 								else if (cell & 0x2000)
 									pal = d_3b356[f->cells[(f->height - row - 1) * f->width + col].b3 - 1];
 								else
-									pal = d_3b340[(cell & 15) - 2];
+									pal = d_3b340[w - 2];
 								pal += f->cells[row * f->width + col].b2;
 							} else
 								pal = 0x89;
@@ -309,21 +317,21 @@ void f_16938(struct field *f)
 									pal -= 5 - f->cells[(f->height - row - 1) * f->width + col].timer / 2;
 							} else {
 								f->cells[(f->height - row - 1) * f->width + col].w |= 0x4000;
-								pal = d_3b340[(cell & 15) - 2];
+								pal = d_3b340[w - 2];
 							}
 						}
 					}
 				}
-				if (!(cell & 0x1000) || f->cells[(f->height - row - 1) * f->width + col].timer != 0) {
-					if (!(cell & 0x4000)) {
-						*buf = *frm;
-						buf->x = (x & 0x3ff) | 0x400;
-						buf->y = py10;
-						buf->pal = pal;
-						buf++;
-						count++;
-					}
-				}
+				if ((cell & 0x1000) && f->cells[(f->height - row - 1) * f->width + col].timer == 0)
+					break;
+				if (cell & 0x4000)
+					break;
+				*buf = *frm;
+				buf->x = (x & 0x3ff) | 0x400;
+				buf->y = py10;
+				buf->pal = pal;
+				buf++;
+				count++;
 				break;
 			}
 			x += 8;

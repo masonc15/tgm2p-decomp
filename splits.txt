@@ -97,8 +97,7 @@
 0x014bce c-range src/rank_tail_149b4.c
 0x0152d4 asm
 0x015f10 c    src/draw_15f10.c
-0x0163fc c-prefix src/draw_163fc.c
-0x016938 asm
+0x0163fc c    src/draw_163fc.c
 0x01715c c    src/state_1715c.c
 0x0175c4 c    src/task.c
 0x0176e0 c    src/effect_176e0.c

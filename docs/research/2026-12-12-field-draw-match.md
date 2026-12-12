@@ -1,9 +1,9 @@
 # Direct field drawing at 0x163fc
 
-The direct renderer covers 1,340 bytes up to 0x16938. The queued renderer
-that follows is compiler context. Nine instructions in the direct renderer
-read eight words or longwords in that context. Those loads remain checked
-against the original ROM on every build.
+The direct renderer covers 1,340 bytes up to 0x16938. The queued
+renderer follows at 0x16938. Nine instructions in the direct renderer read
+eight words or longwords from the following pool. The original prefix
+test checks these loads independently of the whole-unit comparison.
 
 ## Recovering the source
 
@@ -46,3 +46,28 @@ Controls include entry past normalization, incorrect register and bias,
 relocations on the dispatch and final table words, and destinations in
 data or outside the function. Real SHC tests also reject a changed final
 case displacement and a changed literal supplied by the next function.
+
+## Queued drawing at 0x16938
+
+The second renderer adds 2,084 bytes. The complete 3,424-byte translation
+unit now builds as ordinary C. Its text runs through 0x1715b, including
+the shared pool and both switch tables. Its SHA-256 is
+`0486d25cd85750ca07e5b0acec6fb4efb309585f29124a066af5b7a78608af44`.
+
+This path selects a frame, copies the record into the queue and patches
+the position and palette. Two early exits skip hidden cells and expired
+timers before the copy. The flush loop puts the batch count in the top
+six bits of the first x coordinate and advances by at most 31 records.
+
+The queued renderer uses a short flag tested inside the frame-selection
+guard. It initializes the column after computing the starting x and before
+masking y. A local copy of the low four cell bits supplies three palette
+lookups. These lifetimes preserve the stack slots and scratch registers
+while retaining the original literal references in the direct renderer.
+
+Two constant-false statements guide SHC allocation. Neither runs or
+contributes code to the ROM. Removing the size assignment changes ten
+bytes in the queued renderer. Removing the column-dependent queue advance
+changes 70. Each change still matches the direct renderer, which is why
+the real compiler test checks the entire linked image as well as the
+original prefix proof. A separate control changes the batch size to 30.

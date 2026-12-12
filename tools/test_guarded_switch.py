@@ -281,6 +281,9 @@ class SwitchCompileTests(unittest.TestCase):
                 self.assertEqual(functions, {'_f_163fc': 0x163fc, '_f_16938': 0x16938})
             manifest = json.loads(out.with_suffix('.prefix.json').read_text())
             self.assertEqual(manifest['functions'], ['_f_163fc'])
+            self.assertEqual(manifest['context_bytes'], 3424)
+            self.assertEqual(out.with_suffix('.context.bin').read_bytes(),
+                             build.fn.ROM[0x163fc:0x1715c])
             self.assertEqual(manifest['kept_bytes'], 1340)
             self.assertEqual([(d['pc'], d['target'], d['size'])
                               for d in manifest['literal_dependencies']], [
@@ -305,6 +308,25 @@ class SwitchCompileTests(unittest.TestCase):
                 changed[pc] ^= 1
                 with self.subTest(pc=hex(pc)), self.assertRaisesRegex(PrefixError, reason):
                     compile_field(True, bytes(changed))
+                self.assertFalse(out.with_suffix('.prefix.json').exists())
+
+    def test_queued_renderer_rejects_changed_batch_or_allocation(self):
+        import build
+        src = build.ROOT / 'src/draw_163fc.c'
+        original = src.read_text()
+        with tempfile.TemporaryDirectory() as td:
+            changed = Path(td) / src.name
+            out = Path(td) / 'field.o'
+            for old, new in [('n = 31;', 'n = 30;'), ('if (0) size = 16;', ''),
+                             ('if (col) buf += 31;', '')]:
+                self.assertEqual(original.count(old), 1)
+                changed.write_text(original.replace(old, new))
+                with self.subTest(old=old), self.assertRaisesRegex(PrefixError, 'differs from ROM'):
+                    compile_prefix(changed, out, 0x163fc, 0x1715c, rom=build.fn.ROM,
+                                   shcc=build.SHCC, version=build.SHC_VERSION,
+                                   flags=build.c_flags(src), symbols=build.read_symbols(),
+                                   assembler=build.AS, guarded_switches=True)
+                self.assertFalse(out.exists())
                 self.assertFalse(out.with_suffix('.prefix.json').exists())
 
     def test_real_candidate_opt_in_and_default_stale_output_rejection(self):
