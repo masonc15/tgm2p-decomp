@@ -300,14 +300,23 @@
     },
     {
       "address": "0x8b86",
-      "state": "parked-until-real-parameter-storage-evidence",
-      "evidence": "research/2026-10-13-field-reset-binding/REPORT.md",
-      "observation": "Fourteen stages: real callee331a takes selected field pointer. K&R byte formal produces distinct frontend IR but both normal and debug MDL crash before valid allocation output. ANSI full-context roots remain wrong; protected228+244 exact. Archived108-difference form uses inadmissible dead address-taking. Native ordinary K&R driver now succeeds. Before-MDL ILA/SYM/INT/SWI equal the earlier failed frontend files; changing only selected CMN in identical input sets changes MDL crash to exact native REG/ILB. K&R f_8b86 REG and actual262-byte body remain identical to ANSI, with idR4/fR13; target254 differences. Following callers shorten unit8 bytes and protected95b8..96ac has232 differences.12 stages, zero gain.",
-      "next_question": "Require genuine consumed storage/lifetime evidence for idSP0 and fSP4 with original roots and protected neighbors. K&R byte formal is now a verified ordinary-output negative, not a compiler-support unknown. Use actual pre-stage snapshots for diagnostic gates; stale CMN caused the old replay crash.",
+      "state": "accepted",
+      "evidence": "docs/research/2026-12-12-field-preparation-match.md",
+      "observation": "Assigning f in the actual call preserves SP+0 and SP+4. Two flag statements recover the missing move and the shared pool. All 374 bytes link as ordinary C.",
+      "next_question": "Preserve the caller, the shared literals and the original tail to f_20250.",
       "class": "parameter-binding-and-pointer-lifetime",
       "supporting_evidence": [
-        "docs/research/2026-10-17-field-native-kr.md"
+        "docs/research/2026-10-17-field-native-kr.md",
+        "research/2026-10-13-field-reset-binding/REPORT.md"
       ]
+    },
+    {
+      "address": "0x8c96",
+      "state": "open",
+      "class": "player-state-control-flow",
+      "evidence": "docs/research/2026-10-16-nonmatching-track.md",
+      "observation": "The functional build uses field_8c96.c for 998 bytes. The compiled context for f_9098 includes excluded expressions that do not represent the real loop.",
+      "next_question": "Recover the actual loop and its shared literal order in context with the newly matched f_8b86."
     },
     {
       "address": "0x7c08",

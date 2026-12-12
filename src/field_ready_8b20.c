@@ -1,7 +1,5 @@
-/* rom: 0x8b20 len: 0x66 func: f_8b20 literal-tail-calls: 1 flags: -macsave=1 -optimize=1 -speed */
-/* The readiness and lookup functions are retained. The following field
- * preparation function provides excluded compiler context and shared literals.
- * In f_8b86, the consumed parameter address preserves SHC argument homing. */
+/* rom: 0x8b20 len: 0x176 func: f_8b20 flags: -macsave=1 -optimize=1 -speed */
+/* Readiness, lookup and field preparation share the pool at 0x8c2a. */
 struct field {
 	char pad0[0x2f4];
 	struct field *other;       /* 0x2f4 */
@@ -150,9 +148,10 @@ short f_8b86(unsigned char id)
 {
 	struct field *a = &g_6064898[0];
 	struct field *b = &g_6064898[1];
-	struct field *f = &g_6064898[*(&id)];
+	struct field *f;
 
-	f_331a(f);
+	/* Assign inside the call to keep id and f in their own stack slots. */
+	f_331a(f = &g_6064898[id]);
 	f->w30c &= 0x1083;
 	a->w30c &= 0xfff7;
 	b->w30c &= 0xfff7;
@@ -160,7 +159,8 @@ short f_8b86(unsigned char id)
 		a->l308 |= 0x2000;
 	if (!(0x40 & b->l308))
 		b->l308 |= 0x2000;
-	g_6064880 = g_6064880 & ~0xc6 | 1;
+	g_6064880 &= ~0xc6;
+	g_6064880 |= 1;
 	g_606488a = 0;
 	f_2af5e(15, 1, 0x68ad0);
 	f_2af5e(14, 1, 0x68b10);

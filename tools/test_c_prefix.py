@@ -504,6 +504,49 @@ class PrefixCompileTests(unittest.TestCase):
         self.assertEqual(manifest['literal_dependencies'], [])
         self.assertNotIn('_f_2733a', names)
 
+    def test_field_preparation_completes_shared_pool(self):
+        names, manifest = self.run_case('field_ready_8b20.c', 0x8b20, 0x8c96,
+                                       literal_tail_calls=True)
+        self.assertEqual(manifest['functions'], ['_f_8b20', '_f_8b7c', '_f_8b86'])
+        self.assertTrue(set(manifest['functions']).issubset(names))
+        self.assertEqual(manifest['kept_bytes'], 374)
+        self.assertEqual(manifest['context_bytes'], 374)
+        self.assertFalse(manifest['literal_dependencies'])
+        self.assertEqual([p['symbol'] for p in manifest['tail_proofs']], ['_f_20250'])
+
+        names, earlier = self.run_case('field_ready_8b20.c', 0x8b20, 0x8b86,
+                                      literal_tail_calls=True)
+        self.assertNotIn('_f_8b86', names)
+        self.assertEqual(earlier['functions'], ['_f_8b20', '_f_8b7c'])
+        self.assertEqual(earlier['tail_proofs'], manifest['tail_proofs'])
+        self.assertEqual(earlier['literal_dependencies'], [
+            dict(pc=0x8b22, target=0x8c3c, size=4, value='06064898'),
+            dict(pc=0x8b24, target=0x8c2a, size=2, value='03b4'),
+            dict(pc=0x8b28, target=0x8c2c, size=2, value='0308'),
+            dict(pc=0x8b3c, target=0x8c40, size=4, value='06064884'),
+            dict(pc=0x8b40, target=0x8c44, size=4, value='06064880'),
+            dict(pc=0x8b42, target=0x8c2e, size=2, value='bffe'),
+            dict(pc=0x8b4a, target=0x8c30, size=2, value='0802'),
+            dict(pc=0x8b50, target=0x8c32, size=2, value='f8ff'),
+            dict(pc=0x8b56, target=0x8c48, size=4, value='00013004'),
+            dict(pc=0x8b58, target=0x8c2c, size=2, value='0308'),
+            dict(pc=0x8b5e, target=0x8c4c, size=4, value='fff9bfff'),
+            dict(pc=0x8b68, target=0x8c50, size=4, value='060188f4'),
+            dict(pc=0x8b70, target=0x8c54, size=4, value='0601fad0'),
+            dict(pc=0x8b7c, target=0x8c58, size=4, value='06060036'),
+            dict(pc=0x8b80, target=0x8c5c, size=4, value='0003a8cc'),
+        ])
+
+    def test_field_preparation_breaks_pool_with_changed_assignment(self):
+        for old, new, addr in [
+                ('f_331a(f = &g_6064898[id]);', 'f = &g_6064898[id]; f_331a(f);', '0x8b23'),
+                ('g_6064880 &= ~0xc6;\n\tg_6064880 |= 1;',
+                 'g_6064880 = g_6064880 & ~0xc6 | 1;', '0x8b25')]:
+            with self.subTest(addr=addr):
+                with self.assertRaisesRegex(PrefixError, 'differs from ROM at ' + addr):
+                    self.run_case('field_ready_8b20.c', 0x8b20, 0x8b86,
+                                  mutation=(old, new), literal_tail_calls=True)
+
     def test_field_flag_counter_uses_genuine_consumed_id_context(self):
         names, manifest = self.run_case('field_flag_counter_907c.c', 0x907c, 0x9098,
                                         context_start=0x8b20)
