@@ -21,15 +21,16 @@
   "targets": [
     {
       "address": "0x10788",
-      "state": "parked-source-sweeps",
+      "state": "accepted",
       "class": "scratch-register-allocation",
-      "evidence": "research/2026-10-05-predecessor-first-57d4/f10788-scratch-oracles/RESULTS.json",
-      "observation": "Current canonical context has six raw byte differences at1082e,10830-10831,108b4,108b6-108b7. Archived219/221 source additionally contains inert history-shaping statements; forced scratch exclusion diagnoses missingR0 pair but is not admissible compiler output.",
+      "evidence": "docs/research/2026-12-12-hud-player-counters-match.md",
+      "observation": "The shared settings pointer and paired inactive counter accesses recover both register choices. All 25 HUD entries and 7104 bytes match.",
       "do_not_repeat": "Broad dead-code, dummy-local, boolean and predecessor-dead-state sweeps.",
-      "next_question": "Which genuine IR liveness or predecessor operation changes the observed emit118 exclusion/history while preserving the entire translation unit?",
+      "next_question": "Preserve the five external literals and complete HUD context hash.",
       "supporting_evidence": [
         "research/2026-10-17-hud10788-context/canonical-inventory.json",
-        "docs/research/2026-10-17-abi-and-clamp-controls.md"
+        "docs/research/2026-10-17-abi-and-clamp-controls.md",
+        "research/2026-10-05-predecessor-first-57d4/f10788-scratch-oracles/RESULTS.json"
       ]
     },
     {

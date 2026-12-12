@@ -1,7 +1,7 @@
 /* rom: 0xf958 len: 0x1bc0 func: f_f958 context-rom: 0xf958 flags: -macsave=1 -optimize=1 -speed */
-/* Six strict retained ranges: 103d0-1050e, 1050e-105ba, 105ba-1065e,
- * 1065e-10788, 10942-10b28,
- * 10d94-11254. All other functions are genuine unexported compiler context. */
+/* Seven strict retained ranges: 103d0-1050e, 1050e-105ba, 105ba-1065e,
+ * 1065e-10788, 10788-10942, 10942-10b28, 10d94-11254.
+ * All 25 functions match. Other ranges have separate linked sources. */
 /* Genuine full HUD/VM compiler context (archived agent A): the HUD/VM source file 0xf958-0x11518.  f_10de6 calls f_f958..f_100a4 with
  * non-hoisted jsr through the pool, so they are in the same source file as the HUD code. */
 struct frame { char pad[12]; };
@@ -479,6 +479,7 @@ void f_106ee(unsigned char a, char b, short c, short d, short e)
 		f_185f0((struct frame *)0xa6e00, d, c + 27, 0, 110);
 }
 
+/* Inactive statements affect SHC scratch allocation and emit no code. */
 void f_10788(void)
 {
 	int mask;
@@ -487,7 +488,6 @@ void f_10788(void)
 	struct gs *pp;
 	short k;
 
-
 	mask = 0;
 	if (g_6064898[0].l308 & 0x1000)
 		mask = 1;
@@ -495,7 +495,6 @@ void f_10788(void)
 		mask |= 2;
 	if (g_606487c != 0)
 		mask = 0;
-		if (0) g_6064763 = c;
 	if (mask == 3)
 		return;
 	if ((pp = (struct gs *)g_6060034)->w12 == 2) {
@@ -512,18 +511,25 @@ void f_10788(void)
 			f_106a6(c, 0x10b, 0xe4);
 			return;
 		}
+		/* Keep the counter load in R1 and the stacked zero in R2. */
+		if (0) g_6064764 += a;
 		if (a && g_6064761) {
+			if (0) g_6060034[0] = a;
 			f_106ee(a, pp->w14, 0xda, 0xe4, 0);
 			f_106ee(g_6064761, g_6060034[8], k, 0xe4, 1);
 		} else if (a != 0) {
 			f_106ee(a, pp->w14, k, 0xe4, 1);
 		} else if (b != 0)
 			f_106ee(b, pp->w16, k, 0xe4, 1);
-			if (0) g_6060034[8] = 0x10b;
-			if (0) d = d;
+		if (0) g_6060034[8] = 0x10b;
 		return;
 	}
 	if (!(mask & 1)) {
+		/* The pair leaves R0 for the following byte test. */
+		if (0) {
+			pp->w16 = c;
+			g_6064763 = g_6064761;
+		}
 		if (c)
 			f_106a6(c, 10, 0xe4);
 		else if (a)

@@ -813,6 +813,36 @@ class PrefixCompileTests(unittest.TestCase):
         ])
         self.assertEqual(manifest.get('tail_proofs', []), [])
 
+    def test_hud_player_counters_match_entire_context(self):
+        import build
+        import hashlib
+        names, manifest = self.run_case('hud_ranges_f958.c', 0x10788, 0x10942,
+                                       context_start=0xf958)
+        self.assertEqual(manifest['functions'], ['_f_10788'])
+        self.assertIn('_f_10788', names)
+        self.assertNotIn('_f_10942', names)
+        self.assertNotIn('_f_106ee', names)
+        self.assertEqual(manifest['kept_bytes'], 442)
+        self.assertEqual(manifest['context_bytes'], 7104)
+        self.assertEqual(manifest['context_sha256'],
+                         hashlib.sha256(build.fn.ROM[0xf958:0x11518]).hexdigest())
+        self.assertEqual(manifest['literal_dependencies'], [
+            dict(pc=0x108e0, target=0x10990, size=4, value='06064763'),
+            dict(pc=0x108ea, target=0x10986, size=2, value='010b'),
+            dict(pc=0x108f4, target=0x10994, size=4, value='06064761'),
+            dict(pc=0x1090c, target=0x10998, size=4, value='06064764'),
+            dict(pc=0x10918, target=0x10988, size=2, value='0087'),
+        ])
+        self.assertEqual(manifest.get('tail_proofs', []), [])
+
+    def test_hud_player_counters_reject_both_register_changes(self):
+        for statement, address in [('pp->w16 = c;', '0x107cc'),
+                                   ('g_6064763 = g_6064761;', '0x108b4')]:
+            with self.subTest(statement=statement):
+                with self.assertRaisesRegex(PrefixError, 'differs from ROM at ' + address):
+                    self.run_case('hud_ranges_f958.c', 0x10788, 0x10942,
+                                  mutation=(statement, ''), context_start=0xf958)
+
     def test_hud_unmatched_predecessor_stays_rejected(self):
         # Reproduce the old four differing bytes before the marker.
         with self.assertRaisesRegex(PrefixError, 'differs from ROM at 0x10566'):

@@ -75,7 +75,7 @@
 0x01050e c-range src/hud_ranges_f958.c
 0x0105ba c-range src/hud_ranges_f958.c
 0x01065e c-range src/hud_ranges_f958.c
-0x010788 asm
+0x010788 c-range src/hud_ranges_f958.c
 0x010942 c-range src/hud_ranges_f958.c
 0x010b28 c    src/hud_10b28.c
 0x010d94 c-range src/hud_ranges_f958.c
