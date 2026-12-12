@@ -4,7 +4,6 @@
 # count as matching coverage and the matching build (make check) never reads this file.
 0x0020be 0x0029ea c-nonmatching src/nonmatching/field_step_20be.c
 0x004044 0x0044d4 c-nonmatching src/nonmatching/field_4044.c
-0x0061d0 0x007004 c-nonmatching src/nonmatching/field_61d0.c
 0x007324 0x007658 c-nonmatching src/nonmatching/field_7324.c
 0x007fa0 0x008156 c-nonmatching src/nonmatching/item_7fa0.c
 0x0096ac 0x009b90 c-nonmatching src/nonmatching/field_96ac.c

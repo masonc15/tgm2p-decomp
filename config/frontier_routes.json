@@ -217,21 +217,27 @@
     },
     {
       "address": "0x61d0",
-      "state": "parked-frame-and-id-source-families",
+      "state": "accepted",
       "class": "genuine-predecessor-context-and-local-lifetimes",
-      "evidence": "research/2026-10-13-resume-61d0/REPORT.md",
-      "observation": "Complete genuine61d0/667c/67f4 drafts existed in archived research despite zero canonical source_candidates. Current predecessor5b80 context preserves438accepted bytes but667c/67f4 roots are16/22bytes early; no new source credit. Archived direct/helper/packed position, cap/address/id and retry helpers already reject.",
+      "evidence": "docs/research/2026-12-12-field-spawn-match.md",
+      "observation": "Both spawn paths match at 0x61d0 and 0x667c, including the constants shared with the row handler. The complete 7696-byte unit starts at 0x51f4.",
       "do_not_repeat": "Do not infer a missing body from source-only frontier. Prior session_field61d0_next, review, cap_next and retry_next source families are negative; no dummy frame or register hints.",
-      "next_question": "Require a target-backed producer lifetime explaining the missing local frame and ID/budget allocation while preserving genuine predecessor context; row-copy work is separately indexed at67f4."
+      "next_question": "Preserve both history counters, the fixed-point position arrays and all fifteen entry addresses.",
+      "supporting_evidence": [
+        "research/2026-10-13-resume-61d0/REPORT.md"
+      ]
     },
     {
       "address": "0x67f4",
-      "state": "parked-until-offset-allocation-evidence",
+      "state": "accepted",
       "class": "row-copy-widths-and-index-allocation",
-      "evidence": "research/2026-10-13-queue-offset/REPORT.md",
-      "observation": "Eleven native stages: baseline already has both ROM offset extensions. Named typed offsets spill, move byte extension inside loop, and retain wrong predecessor roots. Protected 438 bytes exact; full 3636-byte range still differs. No admission.",
+      "evidence": "docs/research/2026-12-12-field-spawn-match.md",
+      "observation": "The 2064-byte rising-row state machine completes the ordinary C object. The unrolled cell copies and both queue offsets match.",
       "do_not_repeat": "Whole-cell versus three-word source assignment and cached-pointer family without new mechanism; no root rebasing or artificial padding.",
-      "next_question": "Explain baseline destination/source offset register homes R12/R10 versus ROM R10/R12 through genuine priority and lifetime evidence, while recovering earlier owner roots. Do not repeat the falsified missing-width premise."
+      "next_question": "Keep both timer references and verify the full object when editing this loop.",
+      "supporting_evidence": [
+        "research/2026-10-13-queue-offset/REPORT.md"
+      ]
     },
     {
       "address": "0x2657c",
