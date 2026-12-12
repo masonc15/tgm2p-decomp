@@ -68,6 +68,60 @@ class GuardedSwitchTests(unittest.TestCase):
         self.assertTrue(proof['guard_dominates_dispatch'])
         self.assertEqual(proof['delay_owner'], JUMP)
 
+    def mask_switch(self, change=None, **kwargs):
+        def mask(rom):
+            put(rom, GUARD - 4, 0x605d)  # extu.w r5,r0
+            put(rom, GUARD - 2, 0x70ff)  # add #-1,r0
+            put(rom, GUARD, 0xe10f)
+            put(rom, GUARD + 4, branch(GUARD + 4, 0x10a0, 0x8900))
+            for i in range(15):
+                target = 0x1060 + i * 4
+                put(rom, TABLE + i * 2, target - JUMP - 4)
+                put(rom, target, 0x000b)
+                put(rom, target + 2, 0x0009)
+            put(rom, 0x10a0, 0x000b)
+            if change:
+                change(rom)
+        return self.check(mask, **kwargs)
+
+    def test_normalized_mask_dispatch_checks_all_fifteen_cases(self):
+        proof, = self.mask_switch()
+        self.assertEqual(proof['normalization'], GUARD - 4)
+        self.assertEqual(proof['source_range'], [1, 15])
+        self.assertEqual(proof['index_range'], [0, 14])
+        self.assertEqual(proof['byte_offset_range'], [0, 28])
+        self.assertEqual(proof['table_end'], TABLE + 30)
+        self.assertEqual(proof['targets'], list(range(0x1060, 0x109c, 4)))
+        self.assertEqual(proof['default'], 0x10a0)
+        self.assertTrue(proof['complete_cfg_checked'])
+        self.assertEqual(proof['spine_predecessors'][str(GUARD)], [GUARD - 2])
+        with self.assertRaisesRegex(PrefixError, 'MOVA'):
+            self.mask_switch(enabled=False)
+
+    def test_normalized_mask_rejects_bad_normalization_and_alternate_entry(self):
+        for pc, value in [(GUARD - 4, 0x605f), (GUARD - 4, 0x604d),
+                          (GUARD - 2, 0x70fe), (GUARD, 0xe110), (GUARD + 2, 0x3013),
+                          (GUARD + 4, 0x8b00), (SLOT, 0x000b),
+                          (START, branch(START, GUARD, 0x8900)),
+                          (START, branch(START, GUARD - 2, 0x8900))]:
+            with self.subTest(pc=hex(pc), value=hex(value)), self.assertRaises(PrefixError):
+                self.mask_switch(lambda r: put(r, pc, value))
+
+    def test_normalized_mask_checks_last_two_entries_and_relocations(self):
+        for pc in [TABLE + 26, TABLE + 28]:
+            for dst in [TABLE + 28, 0x1060, 0x10a0, END, 0x1099]:
+                with self.subTest(pc=hex(pc), target=hex(dst)), self.assertRaises(PrefixError):
+                    self.mask_switch(lambda r: put(r, pc, dst - JUMP - 4))
+        for addr in [GUARD - 4, MOVA, SLOT, TABLE + 26, TABLE + 28]:
+            with self.subTest(relocation=hex(addr)), self.assertRaisesRegex(PrefixError, 'relocat'):
+                self.mask_switch(original_change=lambda x: replace(x, relocations=((addr, 4),)))
+            def change_original(obj):
+                raw = bytearray(obj.data)
+                raw[addr - START] ^= 1
+                return replace(obj, data=bytes(raw))
+            with self.subTest(original=hex(addr)), self.assertRaisesRegex(PrefixError, 'ELF'):
+                self.mask_switch(original_change=change_original)
+
     def test_default_still_rejects(self):
         with self.assertRaisesRegex(PrefixError, 'MOVA'):
             self.check(enabled=False)
@@ -201,6 +255,57 @@ class SwitchCompileTests(unittest.TestCase):
                        flags=build.c_flags(source), symbols=build.read_symbols(),
                        assembler=build.AS, context_start=0x149b4, **kwargs)
         return out
+
+    def test_cell_renderer_mask_table_and_shared_literals(self):
+        import build
+        import json
+        from elftools.elf.elffile import ELFFile
+        src = build.ROOT / 'src/draw_163fc.c'
+        with tempfile.TemporaryDirectory() as td:
+            out = Path(td) / 'field.o'
+
+            def compile_field(enabled, rom=build.fn.ROM):
+                compile_prefix(src, out, 0x163fc, 0x16938, rom=rom, shcc=build.SHCC,
+                               version=build.SHC_VERSION, flags=build.c_flags(src),
+                               symbols=build.read_symbols(), assembler=build.AS,
+                               guarded_switches=enabled)
+
+            compile_field(True)
+            self.assertEqual(out.with_suffix('.prefix.bin').read_bytes(),
+                             build.fn.ROM[0x163fc:0x16938])
+            with out.with_suffix('.context.o').open('rb') as f:
+                elf = ELFFile(f)
+                functions = {s.name: s['st_value'] + 0x163fc
+                             for s in elf.get_section_by_name('.symtab').iter_symbols()
+                             if s['st_info']['type'] == 'STT_FUNC' and s['st_shndx'] != 'SHN_UNDEF'}
+                self.assertEqual(functions, {'_f_163fc': 0x163fc, '_f_16938': 0x16938})
+            manifest = json.loads(out.with_suffix('.prefix.json').read_text())
+            self.assertEqual(manifest['functions'], ['_f_163fc'])
+            self.assertEqual(manifest['kept_bytes'], 1340)
+            self.assertEqual([(d['pc'], d['target'], d['size'])
+                              for d in manifest['literal_dependencies']], [
+                (0x168b6, 0x169a4, 2), (0x168bc, 0x169b4, 4), (0x168d4, 0x169a6, 2),
+                (0x168f2, 0x169a8, 2), (0x16900, 0x169b8, 4), (0x16908, 0x169bc, 4),
+                (0x1690e, 0x169c0, 4), (0x16910, 0x169aa, 2), (0x16914, 0x169b4, 4)])
+            proof, = manifest['switch_proofs']
+            self.assertEqual(proof['family'], 'sh2-normalized15-r5-r0-r1-v1')
+            self.assertEqual(proof['guard'], 0x1662a)
+            self.assertEqual(proof['normalization'], 0x16626)
+            self.assertEqual(proof['default'], 0x166c0)
+            self.assertEqual(proof['targets'], [
+                0x1666c, 0x16678, 0x166ae, 0x16666, 0x1667e, 0x16690, 0x166a8,
+                0x16672, 0x16684, 0x1668a, 0x1669c, 0x166b4, 0x16696, 0x166a2, 0x166ba])
+            self.assertEqual(bytes.fromhex(proof['table_hex']), build.fn.ROM[0x16648:0x16666])
+            self.assertTrue(proof['guard_dominates_dispatch'])
+            with self.assertRaisesRegex(PrefixError, 'MOVA'):
+                compile_field(False)
+            self.assertFalse(out.exists())
+            for pc, reason in [(0x16665, 'differs from ROM'), (0x169c3, 'discarded literal')]:
+                changed = bytearray(build.fn.ROM)
+                changed[pc] ^= 1
+                with self.subTest(pc=hex(pc)), self.assertRaisesRegex(PrefixError, reason):
+                    compile_field(True, bytes(changed))
+                self.assertFalse(out.with_suffix('.prefix.json').exists())
 
     def test_real_candidate_opt_in_and_default_stale_output_rejection(self):
         import json

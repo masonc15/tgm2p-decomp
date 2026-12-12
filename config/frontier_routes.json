@@ -334,6 +334,20 @@
       "do_not_repeat": "Preserve the complete drawing unit including its allocation hint and the separate test for the first 158 bytes."
     },
     {
+      "address": "0x163fc",
+      "state": "accepted",
+      "evidence": "docs/research/2026-12-12-field-draw-match.md",
+      "observation": "1340 bytes of direct cell drawing match with the one-based neighbor mask and 9 loads from the following pool.",
+      "next_question": "Preserve the original compiler table, the nine literal dependencies and the following entry at 0x16938."
+    },
+    {
+      "address": "0x16938",
+      "state": "context-only",
+      "evidence": "docs/research/2026-12-12-field-draw-match.md",
+      "observation": "The queued renderer shares the direct renderer frame selection and timer. The word pool starts at 0x169a4.",
+      "next_question": "Recover the flag lifetime and batch stores while retaining all 1340 bytes of the direct renderer."
+    },
+    {
       "state": "parked-duplicate-interrupt-controls",
       "evidence": "research/2026-10-13-boot-irq-review/REPORT.md",
       "observation": "Prior genuinepragma interruptvolatileMMIO controls alreadydefault/nospeed/optimize0negative, wrongscratchsavedregs andpools. Newreviewzerocompiles.",

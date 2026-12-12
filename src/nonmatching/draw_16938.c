@@ -1,10 +1,6 @@
-/* rom: 0x163fc len: 0xd60 func: f_163fc flags: -macsave=1 -optimize=1 -speed */
-/* difftest-steps: f_163fc=30000000 f_16938=30000000 (the original walks a random-sized field: up to 255 x 255 cells) */
+/* rom: 0x16938 len: 0x824 func: f_16938 flags: -macsave=1 -optimize=1 -speed */
+/* difftest-steps: f_16938=30000000 (the original walks a random-sized field: up to 255 x 255 cells) */
 /* Non-matching, functionally equivalent C (shiftable build only).
- * f_163fc: draws the playfield frame and every occupied cell directly
- * with f_1159c (outline frame from the empty neighbours, palette from
- * the cell flags, ticking the flash counter kept in the cell), then the
- * field overlay.
  * f_16938: draws the playfield frame, then queues one sprite per occupied
  * field cell into the sprite list at g_6077608 (picking an outline frame
  * from the empty neighbours and a palette from the cell flags, ticking
@@ -72,96 +68,6 @@ extern void f_1159c(struct frame *, int, int, int, int);
 	case 15: frm = &d_a5d5c[15]; break; \
 	default: frm = d_a5d5c; break; \
 	}
-
-void f_163fc(struct field *f)
-{
-	short a, b, y, x, i, j, k, n;
-	short w;
-	unsigned short uw;
-	int pal, s, sz;
-	struct frame *frm;
-
-	a = f->e0[0] + f->w314;
-	b = f->e0[1] + f->w316;
-	if (g_6064880 & 4) {
-		frm = d_a5d44;
-		sz = 16;
-	} else {
-		if (f->w30c & 10)
-			frm = d_a5d38;
-		else
-			frm = d_a5d50;
-		if (f->b30e)
-			sz = 32;
-		else
-			sz = 16;
-	}
-	f_1159c(frm, b, a, sz, 80);
-	y = b - (f->bde - 1) * 8 - 6;
-	for (i = 0; i < f->bde; i++) {
-		x = a - (f->bdf / 2) * 8;
-		for (j = 0; j < f->bdf; j++) {
-			w = CUR->w0;
-			if ((w & 15) == 0 || (w & 15) == 1)
-				goto next;
-			k = 0;
-			if (i != 0 && f->cells[(f->bde - i - 2) * f->bdf + j].w0 == 0)
-				k = 2;
-			if (i != f->bde - 1 && f->cells[(f->bde - i) * f->bdf + j].w0 == 0)
-				k |= 1;
-			if (j != 1 && f->cells[(f->bde - i - 1) * f->bdf + j - 1].w0 == 0)
-				k |= 4;
-			if (j != f->bdf - 2 && f->cells[(f->bde - i - 1) * f->bdf + j + 1].w0 == 0)
-				k |= 8;
-			frm = d_a5d5c;
-			if (f->p2f8->b379 != 3 && f->b379 != 0xff)
-				OUTLINE(k);
-			uw = w;
-			if (uw & 0x2000)
-				frm = &d_a5e28[CUR->b3 - 1];
-			if (uw & 0x80) {
-				n = ((uw & 0x70) >> 4) - 1;
-				if (n == 0)
-					CUR->w0 = w & 0xff7f;
-				else
-					CUR->w0 = (w & 0xff8f) | (n << 4);
-				pal = 0x89;
-			} else {
-				pal = d_3b340[(uw & 15) - 2] + 5;
-				if (f->b379 == 0xff) {
-					s = CUR->b2;
-					if ((unsigned short)s > 5)
-						s = 5;
-					pal -= s;
-				} else {
-					if (uw & 0x400) {
-						frm = d_a5e1c;
-						pal = 0x89;
-					}
-					if (uw & 0x2000)
-						pal = d_3b356[CUR->b3 - 1] + 5;
-					if (f->p2f8->b379 == 3) {
-						s = LOW->b2;
-						if (s < 0 || s > 9)
-							pal = 0x89;
-						else
-							pal += LOW->b2 - 1;
-					}
-				}
-			}
-			if (!(uw & 0x4000))
-				f_1159c(frm, y, x, pal, 80);
-next:
-			x += 8;
-		}
-		y += 8;
-	}
-	if (g_6064880 & 4)
-		frm = d_a7334;
-	else
-		frm = d_a7328;
-	f_1159c(frm, b, a, 0x94, 60);
-}
 
 void f_16938(struct field *f)
 {

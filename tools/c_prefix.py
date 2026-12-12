@@ -6,7 +6,7 @@ This intentionally supports a conservative subset of control flow. Unsupported
 indirect jumps and PC-relative delay-slot loads fail closed by default.
 An explicit opt-in can prove only bounded, single-entry literal tail calls
 with original ELF relocation identity and a canonical external function map.
-A separate guarded-switch opt-in proves the fixed 13-entry R0/R1 family
+A separate guarded-switch opt-in proves the fixed 13- and 15-entry layouts
 against original ELF text and the complete retained control-flow graph.
 A separate local-loop opt-in authenticates same-function literal backedges.
 An exclusive callback-tail opt-in proves a complete record dispatcher with
