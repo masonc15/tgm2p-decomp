@@ -31,7 +31,8 @@ def validate_prefix(compiled, rom, start, end, entries, *, context_start=None,
                     loop_original=None, loop_proofs=None, field_flag_tails=False,
                     startup_reset_tails=False, function_code_range=False, boot_functions=None,
                     function_code_proofs=None, callback_tails=False, callback_original=None,
-                    callback_provenance=None, callback_proofs=None):
+                    callback_provenance=None, callback_proofs=None,
+                    shared_pool=None, pool_proofs=None):
     """Verify linked bytes and reachable cross-boundary literal dependencies.
 
     Addresses are ROM offsets; compiled[0] corresponds to context_start (start
@@ -73,6 +74,16 @@ def validate_prefix(compiled, rom, start, end, entries, *, context_start=None,
     if kept != rom[start:end]:
         first = next(i for i, (a, b) in enumerate(zip(kept, rom[start:end])) if a != b)
         raise PrefixError(f'compiled prefix differs from ROM at {start + first:#x}')
+
+    if shared_pool is not None:
+        if (function_code_range or callback_tails or guarded_switches or local_loop_jumps or
+                leaf_argument_tails or field_flag_tails or startup_reset_tails):
+            raise PrefixError('shared pool requires ordinary and complete-code proofs only')
+        return validate_shared_pool(compiled, rom, start, end, entries, context_start,
+                                    *shared_pool, tail_provenance=tail_provenance,
+                                    canonical_functions=canonical_functions, boot_functions=boot_functions,
+                                    tail_proofs=tail_proofs, function_code_proofs=function_code_proofs,
+                                    pool_proofs=pool_proofs)
 
     def word(pc):
         off = pc - context_start
@@ -860,11 +871,58 @@ def validate_prefix(compiled, rom, start, end, entries, *, context_start=None,
     return [dependencies[pc] for pc in sorted(dependencies)]
 
 
+def validate_shared_pool(compiled, rom, start, end, entries, context_start, last, code_end,
+                         *, tail_provenance, canonical_functions, boot_functions,
+                         tail_proofs, function_code_proofs, pool_proofs):
+    """After whole-range byte comparison, prove both owners on the same object.
+
+    Cut *before* the data so both existing CFG walks must report its loads as
+    external dependencies. Never treat the pool as reachable instructions.
+    """
+    first = (code_end + 3) & ~3
+    if (not start < last < code_end <= first < end or code_end % 2 or end % 4 or
+            last not in entries or entries.get(end) != f'_f_{end:x}' or
+            any(last < a < end for a in entries)):
+        raise PrefixError('invalid shared pool boundaries or function entries')
+    if rom[code_end:first] != b'\xff' * (first - code_end):
+        raise PrefixError('invalid shared pool alignment fill')
+
+    tails, code = [], []
+    common = dict(context_start=context_start, tail_provenance=tail_provenance,
+                  canonical_functions=canonical_functions, boot_functions=boot_functions,
+                  tail_proofs=tails)
+    before = validate_prefix(compiled, rom, start, last, entries, **common)
+    final = validate_prefix(compiled, rom, last, code_end, entries, **common,
+                            function_code_range=True, function_code_proofs=code)
+    if any(start <= t['target_rom'] < end for t in tails):
+        raise PrefixError('shared pool tail target inside combined range')
+    loads = []
+    for reads in (before, final):
+        count = len(loads)
+        for read in reads:
+            addr = read['target']
+            if read['size'] != 4 or addr % 4 or not first <= addr < end:
+                raise PrefixError('expected only aligned shared pool long loads')
+            loads.append(read)
+        if len(loads) == count:
+            raise PrefixError('both code ranges must read the shared pool')
+    if {r['target'] for r in loads} != set(range(first, end, 4)):
+        raise PrefixError('unreferenced shared pool word')
+    if pool_proofs is not None:
+        pool_proofs.append(dict(start=code_end, first_long=first, end=end, loads=loads))
+    if tail_proofs is not None:
+        tail_proofs.extend(tails)
+    if function_code_proofs is not None:
+        function_code_proofs.extend(code)
+    return []  # Every component dependency is inside the combined package.
+
+
 def compile_prefix(src, out, start, end, *, rom, shcc, version, flags, symbols, assembler,
                    context_start=None, literal_tail_calls=False, canonical_functions=None,
                    leaf_argument_tails=False, guarded_switches=False, local_loop_jumps=False,
                    field_flag_tails=False, startup_reset_tails=False, boot_functions=None,
-                   function_code_range=False, callback_tails=False, genuine_rodata=None):
+                   function_code_range=False, callback_tails=False, genuine_rodata=None,
+                   shared_pool=None):
     """Produce a relocation-free object with only verified compiler bytes.
 
     Full-context compilation/linking is repeated each build: a stale manifest
@@ -1039,6 +1097,7 @@ def compile_prefix(src, out, start, end, *, rom, shcc, version, flags, symbols, 
         for item in provenance.values():
             item['value'] = resolved.get(item['symbol'])
     callback_results = []
+    pool_results = []
     deps = validate_prefix(compiled, rom, start, end, definitions, context_start=context_start,
                            tail_provenance=provenance if literal_tail_calls else None,
                            canonical_functions=canonical_functions, tail_proofs=proofs,
@@ -1051,7 +1110,8 @@ def compile_prefix(src, out, start, end, *, rom, shcc, version, flags, symbols, 
                            function_code_proofs=code_results, callback_tails=callback_tails,
                            callback_original=original if callback_tails else None,
                            callback_provenance=provenance if callback_tails else None,
-                           callback_proofs=callback_results)
+                           callback_proofs=callback_results, shared_pool=shared_pool,
+                           pool_proofs=pool_results)
     offset = start - context_start
     kept = compiled[offset:offset + end - start]
     prefix.write_bytes(kept)
@@ -1104,7 +1164,10 @@ def compile_prefix(src, out, start, end, *, rom, shcc, version, flags, symbols, 
         manifest['loop_proofs'] = loop_results
     if function_code_range:
         manifest['function_code_range'] = True
+    if function_code_range or pool_results:
         manifest['function_code_proofs'] = code_results
+    if pool_results:
+        manifest['shared_pool'] = pool_results[0]
     if guarded_switches or local_loop_jumps or callback_tails:
         manifest['original_object_sha256'] = original.object_sha256
         manifest['rom_range_sha256'] = hashlib.sha256(rom[start:end]).hexdigest()

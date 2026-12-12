@@ -381,6 +381,21 @@ def c_function_code_range(src: Path, start: int) -> bool:
     return start == selected
 
 
+def c_shared_pool(src: Path, start: int):
+    """Select one range by start, its final function and the end of code."""
+    header = src.read_text().split('\n', 1)[0]
+    if 'shared-pool:' not in header:
+        return None
+    markers = re.findall(r'\bshared-pool:\s*([^\s*]+)', header)
+    if (header.count('shared-pool:') != 1 or len(markers) != 1 or
+            not re.fullmatch(r'0x[0-9a-fA-F]+(?:,0x[0-9a-fA-F]+){2}', markers[0])):
+        raise ValueError(f'{src}: shared-pool requires start,last-function,code-end in hex')
+    selected, last, code_end = (int(v, 16) for v in markers[0].split(','))
+    if not selected < last < code_end or (selected | last | code_end) & 1:
+        raise ValueError(f'{src}: shared-pool boundaries must be ordered and aligned')
+    return (last, code_end) if start == selected else None
+
+
 def c_genuine_rodata(src: Path):
     """RAM address of the context's .rodata in the original link, if declared.
 
@@ -427,6 +442,7 @@ def build() -> Path:
                                guarded_switches=c_guarded_switches(src),
                                local_loop_jumps=c_local_loop_jumps(src),
                                function_code_range=c_function_code_range(src, start),
+                               shared_pool=c_shared_pool(src, start),
                                genuine_rodata=c_genuine_rodata(src),
                                boot_functions=reviewed_boot_functions()
                                if c_boot_rom_tails(src) else None,

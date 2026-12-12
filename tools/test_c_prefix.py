@@ -64,6 +64,55 @@ class PrefixValidationTests(unittest.TestCase):
             validate_prefix(code, code, 0, 4, {0: '_f_0'},
                             function_code_range=True)
 
+    def test_shared_pool_requires_complete_ownership(self):
+        # Two routines, one alignment halfword, two longs, then the next entry.
+        data = words(0xd103, 0x000b, 9, 0xd203, 9, 0x000b, 9, 0xffff, 1, 2, 3, 4, 0x000b, 9)
+        roots = {0: '_f_0', 6: '_f_6', 24: '_f_18'}
+        pools, code = [], []
+
+        def check(blob=data, rom=None, entries=roots, bounds=(6, 14), **kw):
+            return validate_prefix(blob, blob if rom is None else rom, 0, 24, entries,
+                                   shared_pool=bounds, pool_proofs=pools,
+                                   function_code_proofs=code, **kw)
+
+        self.assertEqual(check(), [])
+        self.assertEqual([d['target'] for d in pools[0]['loads']], [16, 20])
+        self.assertEqual(code[0]['end'], 14)
+        pools.clear()
+        code.clear()
+        for pc, value, reason in [(0, 0xd104, 'unreferenced'), (0, 9, 'both code'),
+                                  (6, 9, 'both code'), (6, 0x9003, 'long loads'),
+                                  (6, 0xd204, 'long loads'), (14, 0, 'alignment fill'),
+                                  (10, 9, 'falls through'), (10, 0xa001, 'control-flow exit'),
+                                  (0, 0x8906, 'control-flow exit'), (12, 0x000b, 'delay slot')]:
+            with self.subTest(pc=pc, value=value), self.assertRaisesRegex(PrefixError, reason):
+                check(data[:pc] + words(value) + data[pc + 2:])
+        for off in range(14, 24):
+            with self.assertRaisesRegex(PrefixError, 'differs from ROM'):
+                check(data[:off] + bytes([data[off] ^ 1]) + data[off + 1:], rom=data)
+        for entries in ({**roots, 16: '_f_10'}, {**roots, 24: '_f_16'}, {0: '_f_0', 6: '_f_6'}):
+            with self.assertRaises(PrefixError):
+                check(entries=entries)
+        for bounds in [(6, 12), (6, 16), (6, 15), (4, 14), (6, 24)]:
+            with self.assertRaises(PrefixError):
+                check(bounds=bounds)
+        with self.assertRaisesRegex(PrefixError, 'ordinary and complete-code'):
+            check(guarded_switches=True)
+        self.assertEqual((pools, code), ([], []))
+
+    def test_shared_pool_header_is_range_scoped(self):
+        import build
+        with tempfile.TemporaryDirectory() as td:
+            src = Path(td) / 'unit.c'
+            src.write_text('/* shared-pool: 0x100,0x106,0x10e */')
+            self.assertEqual(build.c_shared_pool(src, 0x100), (0x106, 0x10e))
+            self.assertIsNone(build.c_shared_pool(src, 0x106))
+            for marker in ('0x100', '0x100,0x101,0x10e', '0x100,0x100,0x10e',
+                           '0x100,0x106,0x10e shared-pool: 0x100,0x106,0x10e'):
+                src.write_text(f'/* shared-pool: {marker} */')
+                with self.assertRaises(ValueError):
+                    build.c_shared_pool(src, 0x100)
+
     def test_delay_slot_literal_rejected(self):
         code = words(0x000b, 0x9000, 0xffff, 0x1234)
         with self.assertRaisesRegex(PrefixError, 'delay-slot'):
@@ -155,7 +204,8 @@ class PrefixValidationTests(unittest.TestCase):
 class PrefixCompileTests(unittest.TestCase):
     def run_case(self, filename, start, end, mutation=None, context_start=None,
                  literal_tail_calls=False, canonical_functions=None, leaf_argument_tails=False,
-                 function_code_range=False, genuine_rodata=False, boot_rom_tails=False):
+                 function_code_range=False, genuine_rodata=False, boot_rom_tails=False,
+                 shared_pool=None):
         import build
         from elftools.elf.elffile import ELFFile
         with tempfile.TemporaryDirectory() as td:
@@ -172,7 +222,7 @@ class PrefixCompileTests(unittest.TestCase):
                            version=build.SHC_VERSION, flags=build.c_flags(src),
                            symbols=build.read_symbols(), assembler=build.AS,
                            context_start=context_start,
-                           function_code_range=function_code_range,
+                           function_code_range=function_code_range, shared_pool=shared_pool,
                            **(dict(genuine_rodata=build.c_genuine_rodata(src)) if genuine_rodata else {}),
                            **(dict(boot_functions=build.reviewed_boot_functions()) if boot_rom_tails else {}),
                            **(dict(leaf_argument_tails=True) if leaf_argument_tails else {}),
@@ -246,6 +296,32 @@ class PrefixCompileTests(unittest.TestCase):
                           ('\tf_3036e();', '\tf_2f36e();'),
                           context_start=0x9c0c, literal_tail_calls=True,
                           function_code_range=True)
+
+    def test_settings_combined_pool_preserves_tail_and_both_owners(self):
+        args = dict(context_start=0x9c0c, literal_tail_calls=True,
+                    genuine_rodata=True, boot_rom_tails=True)
+        def run(**kwargs):
+            return self.run_case('settings_reset_9c0c.c', 0xacdc, 0xb3c0, **args, **kwargs)
+        bounds = (0xb36e, 0xb39a)
+        names, manifest = run(shared_pool=bounds)
+        self.assertIn('_f_b36e', names)
+        self.assertNotIn('_f_b3c0', names)
+        self.assertEqual(manifest['literal_dependencies'], [])
+        self.assertEqual(manifest['function_code_proofs'][0]['end'], 0xb39a)
+        loads = manifest['shared_pool']['loads']
+        self.assertEqual([r['pc'] for r in loads], [
+            0xb250, 0xb258, 0xb260, 0xb272, 0xb27c, 0xb29e, 0xb2a4, 0xb2b2,
+            0xb2c6, 0xb2f8, 0xb31c, 0xb354, 0xb358, 0xb374, 0xb390])
+        self.assertEqual({r['target'] for r in loads}, set(range(0xb39c, 0xb3c0, 4)))
+        tail, = [t for t in manifest['tail_proofs'] if t['jump_pc'] == 0xb396]
+        self.assertEqual((tail['proof_kind'], tail['symbol'], tail['literal']),
+                         ('complete_function_code_tail', '_f_3036e', 0xb3bc))
+        with self.assertRaisesRegex(PrefixError, 'unproven literal tail'):
+            run()
+        with self.assertRaisesRegex(PrefixError, 'noncanonical literal tail'):
+            run(shared_pool=bounds, canonical_functions={})
+        with self.assertRaisesRegex(PrefixError, 'differs from ROM'):
+            run(shared_pool=bounds, mutation=('\tf_3036e();', '\tf_2f36e();'))
 
     def test_shuffle_copy_uses_genuine_context_and_exact_external_literals(self):
         names, manifest = self.run_case(

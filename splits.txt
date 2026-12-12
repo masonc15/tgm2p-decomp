@@ -48,8 +48,6 @@
 0x00a226 c-range src/settings_reset_9c0c.c
 0x00a608 asm
 0x00acdc c-range src/settings_reset_9c0c.c
-0x00b36e c-range src/settings_reset_9c0c.c
-0x00b39a asm
 0x00b3c0 c-range src/settings_reset_9c0c.c
 0x00bd8a c-range src/settings_reset_9c0c.c
 0x00be04 c-prefix src/menu_lookup_be04.c

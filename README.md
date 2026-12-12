@@ -196,6 +196,15 @@ Each retained start gets a unique object, report target, and `.prefix.json`
 manifest, even when entries use the same source file. Reports label these
 spans “verified range”.
 
+`shared-pool: 0xacdc,0xb36e,0xb39a` names a range start, its final function
+and the end of that function's code. The verifier checks the entire range
+against ROM, then runs the ordinary range proof up to `0xb36e` and the
+single-function code proof up to `0xb39a` on the same object. Both must
+read the trailing pool. Their 15 reachable loads account for all nine
+aligned longs through `0xb3c0`, the next function. The only other bytes
+allowed are the `ff` fill needed to reach four-byte alignment. The manifest
+records these internal loads under `shared_pool`, not as external dependencies.
+
 The default verifier rejects every indirect JMP. A source can explicitly
 request `literal-tail-calls: 1` before its first-line `flags:` field to prove
 a narrow static tail transfer: a 32-bit PC-relative load into r1/r2/r3, at most

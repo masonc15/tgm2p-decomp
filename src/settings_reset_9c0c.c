@@ -1,4 +1,4 @@
-/* rom: 0xacdc func: settings unit context-rom: 0x9c0c literal-tail-calls: 1 boot-rom-tails: 1 function-code-range: 0xb36e genuine-rodata: 0x603290c flags: -macsave=1 -optimize=1 -speed */
+/* rom: 0xacdc func: settings unit context-rom: 0x9c0c literal-tail-calls: 1 boot-rom-tails: 1 shared-pool: 0xacdc,0xb36e,0xb39a genuine-rodata: 0x603290c flags: -macsave=1 -optimize=1 -speed */
 /* The test-mode and settings unit, 0x9c0c-0xe74f, in original function order.
  * Every function compiles byte-identical except f_a608 (the object test), so
  * the splits retain the ranges around it; f_a226 also stays assembly until

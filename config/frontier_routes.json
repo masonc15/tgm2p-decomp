@@ -435,15 +435,6 @@
       ]
     },
     {
-      "address": "0xb39a",
-      "state": "parked-until-exact-producer-and-pool-proof",
-      "class": "shared-literal-pool-ownership",
-      "evidence": "research/2026-10-13-percentage-push/settings-pool-review/REPORT.md",
-      "observation": "2026-11-18: the 38-byte literal pool after f_b36e. The bytes now compile exactly in the full unit (src/settings_reset_9c0c.c), but f_b36e's argument-setup tail is proven only by the function-code-range mode, which by design retains code and no trailing pool.",
-      "do_not_repeat": "Short or throughE490 context with Y/N extern replacements; manualpool patches or arbitrary data extraction.",
-      "next_question": "A reviewed proof that admits a function's own trailing pool after a complete function-code tail."
-    },
-    {
       "address": "0x9180",
       "state": "parked-until-result-promotion-lifetime-evidence",
       "class": "short-result-promotion-and-stack-storage",
@@ -684,13 +675,6 @@
         "end": "0x00acdc",
         "verdict": "shc-shaped",
         "observation": "1 functions decoded; no strong hand-written evidence. 194 bytes are pools, tables or unreached.",
-        "hand_written_functions": []
-      },
-      {
-        "start": "0x00b39a",
-        "end": "0x00b3c0",
-        "verdict": "pool-data",
-        "observation": "No code: 38 bytes of literal pool or table data, covered with the functions that load them.",
         "hand_written_functions": []
       },
       {
