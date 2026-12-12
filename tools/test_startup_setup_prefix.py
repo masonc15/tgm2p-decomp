@@ -7,10 +7,10 @@ import unittest
 
 @unittest.skipUnless(os.environ.get('PREFIX_COMPILE_TESTS') == '1', 'real compiler tests opt in')
 class NativeStartupSetupTests(unittest.TestCase):
-    def compile(self, src, out):
+    def compile(self, src, out, end=0x12e2):
         import build
         from c_prefix import compile_prefix
-        return compile_prefix(src, out, 0x1278, 0x12e2, rom=build.fn.ROM,
+        return compile_prefix(src, out, 0x1278, end, rom=build.fn.ROM,
             shcc=build.SHCC, version=build.SHC_VERSION, flags=build.c_flags(src),
             symbols=build.read_symbols(), assembler=build.AS)
 
@@ -51,16 +51,52 @@ class NativeStartupSetupTests(unittest.TestCase):
                          if s['st_info']['bind']=='STB_GLOBAL' and s['st_shndx']!='SHN_UNDEF'}
                 self.assertEqual(exports,{'_f_1278'})
 
-    def test_widened_peer_index_rejects_shifted_word_literals(self):
+    def test_short_peer_index_rejects_shifted_literals(self):
         import build
         from c_prefix import PrefixError
         source=(build.ROOT/'src/startup_setup_1278.c').read_text()
-        needle='assign_peer(f, &g_6064898[(unsigned char)(id == 0)]);'
+        needle='f->other = &g_6064898[id == 0 ? 1 : 0];'
         self.assertEqual(source.count(needle),1)
-        source=source.replace(needle,'assign_peer(f, &g_6064898[(short)(id == 0)]);')
+        source=source.replace(needle,'f->other = &g_6064898[(short)(id == 0)];')
         with tempfile.TemporaryDirectory() as td:
             src=Path(td)/'negative.c';src.write_text(source);out=Path(td)/'kept.o'
-            with self.assertRaisesRegex(PrefixError,'differs from ROM at 0x1291'):
+            with self.assertRaisesRegex(PrefixError,'differs from ROM at 0x1289'):
                 self.compile(src,out)
             self.assertFalse(out.exists())
             self.assertFalse(out.with_suffix('.prefix.json').exists())
+
+    def test_setup_matches_through_the_independent_reset_context(self):
+        import build
+        with tempfile.TemporaryDirectory() as td:
+            out = Path(td) / 'kept.o'
+            self.compile(build.ROOT / 'src/startup_setup_1278.c', out, 0x1896)
+            self.assertEqual(out.with_suffix('.prefix.bin').read_bytes(),
+                             build.fn.ROM[0x1278:0x1896])
+            self.assertEqual(out.with_suffix('.context.bin').read_bytes(),
+                             build.fn.ROM[0x1278:0x1914])
+            manifest = json.loads(out.with_suffix('.prefix.json').read_text())
+            self.assertCountEqual(manifest['functions'], ['_f_1278', '_f_12e2', '_f_1340'])
+            self.assertEqual(manifest['kept_bytes'], 1566)
+            self.assertEqual(manifest['context_bytes'], 1692)
+            self.assertEqual(len(manifest['literal_dependencies']), 14)
+            for load in manifest['literal_dependencies']:
+                self.assertTrue(0x1340 <= load['pc'] < 0x1896)
+                self.assertTrue(0x1896 <= load['target'] <= 0x1914 - load['size'])
+
+    def test_setup_rejects_changed_border_registers_limit_and_flag(self):
+        import build
+        from c_prefix import PrefixError
+        source = (build.ROOT / 'src/startup_setup_1278.c').read_text()
+        for old, new, pc in [
+                ('if (0) g_6079374[f->b30e] = 0;', '', '0x175c'),
+                ('0x15ffff', '0x15fffe', '0x14f7'),
+                ('g_6079374[f->b30e] = 0));', 'g_6079374[f->b30e] = 1));', '0x1863')]:
+            with self.subTest(old=old), tempfile.TemporaryDirectory() as td:
+                self.assertEqual(source.count(old), 1)
+                src = Path(td) / 'negative.c'
+                src.write_text(source.replace(old, new))
+                out = Path(td) / 'kept.o'
+                with self.assertRaisesRegex(PrefixError, 'differs from ROM at ' + pc):
+                    self.compile(src, out, 0x1896)
+                self.assertFalse(out.exists())
+                self.assertFalse(out.with_suffix('.prefix.json').exists())

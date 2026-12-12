@@ -249,11 +249,23 @@
       "class": "selected-coordinate-pointer-and-branch-merging",
       "evidence": "docs/research/2026-11-19-field-setup-12e2-match.md",
       "observation": "Exact 94 bytes in the c-prefix of startup_setup_1278.c (0x1278-0x1340). The default branch is f->w314 = (p = &d_36304[id])->x; a labelled dead if (0) f->w314 = g_6064880; at the end of the mode-bit branch keeps the flag web in r7 so the shared &d_36304[id + 2] temporary takes p's r5 (the ROM's unfilled delay slot).",
-      "do_not_repeat": "Do not count the following f_1340/f_1896 context or move the dead line; elsewhere it has no effect.",
-      "next_question": "f_1340 (0x1340-0x1896) remains on the non-matching track as field_setup_1340.c.",
+      "do_not_repeat": "Keep the branch-local dead use in place. It has no effect elsewhere.",
+      "next_question": "Resolved. The prefix now covers the three entries up to 0x1896.",
       "supporting_evidence": [
         "research/2026-10-13-startup-callback-mechanism/REPORT.md",
         "research/2026-10-13-startup-branch-y-binding/REPORT.md"
+      ]
+    },
+    {
+      "address": "0x1340",
+      "state": "accepted",
+      "class": "conditional-immediates-and-board-layout",
+      "evidence": "docs/research/2026-12-12-field-setup-match.md",
+      "observation": "Exact 1366 bytes. Separate peer selections, a 22 by 12 board, conditional immediates at +0x168 and +0x522, and a dead repeat of the clear recover the complete context. Fourteen shared literal loads are checked across the 0x1896 boundary.",
+      "do_not_repeat": "Do not flatten the board declaration or replace the full mode read with a narrower access.",
+      "next_question": "Resolved. Preserve independent ownership of the reset pair and its tail proof.",
+      "supporting_evidence": [
+        "docs/research/2026-11-19-field-setup-12e2-match.md"
       ]
     },
     {

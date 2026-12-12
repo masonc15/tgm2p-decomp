@@ -1,7 +1,6 @@
-/* rom: 0x1278 len: 0x6a func: f_1278 flags: -macsave=1 -optimize=1 -speed */
-/* Retain only 1278-1340 (f_1278, f_12e2). Complete following setup/reset
- * bodies supply native call and literal context; their differing bytes remain
- * unlinked. */
+/* rom: 0x1278 len: 0x61e func: f_1278 flags: -macsave=1 -optimize=1 -speed */
+/* Field setup through f_1340. The two reset functions supply the
+ * shared native context. Their own checked range starts at 0x1896. */
 struct cell {
 	short w0;
 	char b2;
@@ -115,9 +114,9 @@ extern struct field g_6064898[2];
 extern unsigned long g_6064880;
 extern long g_606487c;
 extern long g_60657a0;
-extern short g_6060038;
+extern short g_6060038[];
 extern unsigned char g_6079374[];
-extern struct cell g_6078608[2][264];
+extern struct cell g_6078608[2][22][12];
 extern struct pos d_36304[4];
 extern short d_36314[];
 extern long f_2beca(int);
@@ -233,15 +232,6 @@ void f_12e2(struct field *f, unsigned char a)
 	}
 }
 
-#pragma inline(set_flag)
-static void set_flag(unsigned char n, unsigned char v)
-{
-	g_6079374[n] = v;
-}
-
-#pragma inline(assign_peer)
-static void assign_peer(struct field *f, struct field *peer) { f->other = peer; }
-
 void f_1340(unsigned char id)
 {
 	struct field *f = &g_6064898[id];
@@ -249,14 +239,13 @@ void f_1340(unsigned char id)
 	unsigned char i, j;
 	unsigned char p;
 	unsigned char ok;
-	int k;
+	unsigned long *mode;
 
-	assign_peer(f, &g_6064898[(unsigned char)(id == 0)]);
+	f->other = &g_6064898[id == 0 ? 1 : 0];
 	if (f->w30c & 8)
-		k = id == 0 ? 1 : 0;
+		f->p2f8 = &g_6064898[id == 0 ? 1 : 0];
 	else
-		k = id == 0 ? 0 : 1;
-	f->p2f8 = &g_6064898[k];
+		f->p2f8 = &g_6064898[id == 0 ? 0 : 1];
 	for (i = 0; i < 4; i++)
 		f->b2fc[i] = 0;
 	for (i = 0; i < 4; i++)
@@ -266,9 +255,10 @@ void f_1340(unsigned char id)
 	f->u308.l308 |= 0x18000;
 	f->b347 = 30;
 	f->b348 = 30;
+	mode = &g_6064880;
 	f->b349 = 0;
-	if (g_6064880 & 2)
-		f->l350 = d_36314[g_6060038] / 100 * 0x12c0;
+	if (*mode & 2)
+		f->l350 = d_36314[g_6060038[0]] / 100 * 0x12c0;
 	else
 		f->l350 = 0;
 	f->w322 = f->w324 = f->w326 = f->l384 = f->b388 = 0;
@@ -285,8 +275,10 @@ void f_1340(unsigned char id)
 	f->u35c.w35c = 10;
 	f->w35e = 2;
 	f->b362 = 0;
-	f->l368 = 0x15ffff;
-	if (g_6064880 & 4)
+
+	/* Keep the mode mask in the conditional operand. This one
+	 * test uses an immediate despite the other checks sharing R11. */
+	if ((f->l368 = 0x15ffff) != 0 && (*mode & 4))
 		f->l364 = f->b30e == 0 ? 0x30000 : 0xa0000;
 	else
 		f->l364 = 0x40000;
@@ -306,9 +298,9 @@ void f_1340(unsigned char id)
 	f->b338 = 48;
 	for (i = 0; i < 6; i++)
 		f->b33a[i] = 0;
-	if ((g_6064880 & 4) && g_606487c == 0)
+	if ((*mode & 4) && g_606487c == 0)
 		g_60657a0 += f_2beca(0x4a8) + 1;
-	if ((g_6064880 & 1) && g_606487c == 0)
+	if ((*mode & 1) && g_606487c == 0)
 		g_60657a0 += f_2beca(0x4a8) + 1;
 	f->l310 = g_60657a0;
 	p = f_2f3c(&f->l310, 1) % 7;
@@ -326,14 +318,14 @@ void f_1340(unsigned char id)
 	for (; i < 4; i++)
 		f->b36c[i] = 2;
 	f->b36c[0] = f->w360 - 2;
-	if (g_6064880 & 4) {
-		f->cells = g_6078608[0];
+	if (*mode & 4) {
+		f->cells = &g_6078608[0][0][0];
 		f->bdc = 20;
 		f->bdd = 14;
 		f->bde = 22;
 		f->bdf = 16;
 	} else {
-		f->cells = g_6078608[f->b30e];
+		f->cells = &g_6078608[f->b30e][0][0];
 		f->bdc = 20;
 		f->bdd = 10;
 		f->bde = 22;
@@ -343,7 +335,7 @@ void f_1340(unsigned char id)
 		for (j = 0; j < 12; j++)
 			f->w4[i][j] = 0;
 	c = f->cells;
-	if (!(4 & g_6064880) || id != 1) {
+	if (!(*mode & 4) || id != 1) {
 		for (i = 0; i < f->bde; i++) {
 			for (j = 0; j < f->bdf; j++) {
 				if (i == 0)
@@ -361,8 +353,12 @@ void f_1340(unsigned char id)
 	f_15f10(f, 0);
 	f_2d06(f);
 	f_1175c(f);
-	f_21454(f, 67, f->w314 + 49);
-	set_flag(f->b30e, 0);
+	/* Clear after drawing the medals. The left side always yields
+	 * zero, so SHC emits a fresh immediate for the byte store. */
+	(void)((f_21454(f, 67, f->w314 + 49), 0) || (g_6079374[f->b30e] = 0));
+	/* Dead use keeps the cell pointer in R5 and column in R4
+	 * in the border loop. */
+	if (0) g_6079374[f->b30e] = 0;
 	if (f->w30c & 0x40)
 		f->w360 |= 0x200;
 }
@@ -383,4 +379,3 @@ void f_18ca(struct field *f)
 	f->u308.l308 |= 0x58000;
 	f_1175c(f);
 }
-
