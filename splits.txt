@@ -44,7 +44,7 @@
 0x009b90 c    src/main_loop.c
 0x009c0c c    src/f_9c0c.c
 0x00a226 c-range src/settings_reset_9c0c.c
-0x00a608 asm
+0x00a608 c-range src/settings_reset_9c0c.c
 0x00acdc c-range src/settings_reset_9c0c.c
 0x00b3c0 c-range src/settings_reset_9c0c.c
 0x00bd8a c-range src/settings_reset_9c0c.c

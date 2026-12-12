@@ -1,12 +1,10 @@
 /* rom: 0xacdc func: settings unit context-rom: 0x9c0c literal-tail-calls: 1 boot-rom-tails: 1 shared-pool: 0xacdc,0xb36e,0xb39a genuine-rodata: 0x603290c flags: -macsave=1 -optimize=1 -speed */
 /* The test-mode and settings unit, 0x9c0c-0xe74f, in original function order.
- * Every function compiles byte-identical except f_a608 (the object test), so
- * the splits retain the ranges around it; f_a226 also stays assembly until
- * its tail jump into the boot ROM reset has a reviewed proof. The unit's
- * tables and strings form one .rodata that is linked at its original RAM
- * address and compared with the ROM copy. A few `if (0)` statements are
- * inert and emit nothing; like those in hud_ranges_f958.c they restore the
- * original register choices. */
+ * Every function now matches in this context. The splits retain separate
+ * ownership of the individual ranges. The tables and strings form one
+ * .rodata section linked at the original RAM address and checked against
+ * its ROM copy. The marked if (0) statements emit nothing and restore SHC's
+ * register choices, as in hud_ranges_f958.c. */
 struct rom_hdr {
 	char pad0[48];
 	long l30;
@@ -572,9 +570,19 @@ void f_a608(void)
 		if ((g_6064754 & 1) == 1)
 			run = 0;
 	}
+	/* Inert SHC allocation hints around the final wait. The two uses
+	 * of 80 and the wait mask break ties between the key history slots
+	 * and between the three arguments of the inlined spr_bri. */
+	if (0) {
+		g_6079307 = 19;
+		g_6079306 = 80;
+	}
 	g_6061944 = 125;
 	f_2b4e8();
-	if (0) g_6061944 = wait;
+	if (0) {
+		if ((wait + 275) & 0x80)
+			g_6061944 = 80;
+	}
 }
 
 void f_acdc(short *sel)

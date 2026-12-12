@@ -236,6 +236,37 @@ class PrefixCompileTests(unittest.TestCase):
                 names = {s.name for s in elf.get_section_by_name('.symtab').iter_symbols()}
             return names, json.loads(obj.with_suffix('.prefix.json').read_text())
 
+    def test_settings_object_test_has_an_exact_complete_context(self):
+        import build
+        import hashlib
+        names, manifest = self.run_case(
+            'settings_reset_9c0c.c', 0xa608, 0xacdc,
+            context_start=0x9c0c, genuine_rodata=True,
+            literal_tail_calls=True, boot_rom_tails=True)
+        self.assertEqual(manifest['functions'], ['_f_a608'])
+        self.assertIn('_f_a608', names)
+        self.assertNotIn('_f_a5d4', names)
+        self.assertNotIn('_f_acdc', names)
+        self.assertEqual(manifest['kept_bytes'], 1748)
+        self.assertEqual(manifest['context_bytes'], 19268)
+        self.assertEqual(manifest['context_sha256'],
+                         hashlib.sha256(build.fn.ROM[0x9c0c:0xe750]).hexdigest())
+        data = manifest['genuine_rodata']
+        self.assertEqual((data['vma'], data['rom'], data['size']),
+                         (0x603290c, 0x330ac, 2402))
+        self.assertEqual(data['sha256'],
+                         hashlib.sha256(build.fn.ROM[0x330ac:0x33a0e]).hexdigest())
+
+    def test_settings_object_test_rejects_changed_exit_and_text(self):
+        for before, after, error in [
+                ('g_6061944 = 125;', 'g_6061944 = 124;', 'differs from ROM at 0xacbf'),
+                ('ObjDt No.', 'ObjDT No.', r'genuine \.rodata differs from ROM')]:
+            with self.subTest(before=before), self.assertRaisesRegex(PrefixError, error):
+                self.run_case('settings_reset_9c0c.c', 0xa608, 0xacdc,
+                              context_start=0x9c0c, genuine_rodata=True,
+                              literal_tail_calls=True, boot_rom_tails=True,
+                              mutation=(before, after))
+
     def test_settings_helpers_keep_readonly_predecessor_context_outside_package(self):
         names, reset = self.run_case('settings_reset_9c0c.c', 0xb2f4, 0xb352,
                                      context_start=0x9c0c, literal_tail_calls=True,
