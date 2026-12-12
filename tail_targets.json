@@ -2,6 +2,13 @@
   "rom_sha256": "d194be16dc778cdc21fe3507b3e6253f69696a08e7d4d9bf031bbe69b45896c7",
   "entries": [
     {
+      "symbol": "_f_9b90",
+      "start": 39824,
+      "end": 39948,
+      "sha256": "4676cfbfad94b6e9070b0dd64e13e8366db8fd12c0cbd5b5e31f65fd8bf28140",
+      "evidence": "The exact standalone src/main_loop.c exports GLOBAL FUNC _main_loop at .text+0, linked at 0x06009410 (ROM 0x9b90). Its 124 bytes save r8-r14 and PR, wait for each frame and dispatch states 0-2 in an infinite loop. The original startup object has one zero-addend R_SH_DIR32 relocation to _f_9b90 at +0x984, loaded at ROM 0x10b0 and jumped to at 0x10be."
+    },
+    {
       "symbol": "_f_10942",
       "start": 67906,
       "end": 68392,

@@ -451,6 +451,9 @@ def validate_prefix(compiled, rom, start, end, entries, *, context_start=None,
             (3, 'E', ('7f',) + full),
             (3, 'F', ('7f', 0x4f16) + full),
             (1, 'G', full),
+            # H restores PR immediately before loading the target into r1.
+            # The remaining pops and the delay slot are identical to G.
+            (1, 'H', full[1:]),
         ]
         slot = jump + 2
 
@@ -480,8 +483,15 @@ def validate_prefix(compiled, rom, start, end, entries, *, context_start=None,
                            default=context_start + len(compiled))
         if not function_root <= load < jump < slot + 2 <= function_end:
             raise PrefixError(f'long literal tail crosses function boundary at {jump:#x}')
+        first = load
+        if form == 'H':
+            first = load - 2
+            if (first < max(start, function_root) or first not in visited or
+                    word(first) != 0x4f26 or delay_owners.get(first) or
+                    predecessors.get(load) != {first} or delay_owners.get(load)):
+                raise PrefixError(f'unproven PR restore before literal load at {load:#x}')
         effects = [long_tail_effect(pc, register, defining=pc == load)
-                   for pc in range(load, slot + 2, 2)]
+                   for pc in range(first, slot + 2, 2)]
         return load, form, effects
 
     def whole_leaf_shape(jump, register):
@@ -779,7 +789,8 @@ def validate_prefix(compiled, rom, start, end, entries, *, context_start=None,
         provenance = tail_provenance.get(target)
         if not isinstance(provenance, dict):
             raise PrefixError(f'missing literal tail provenance at {target:#x}')
-        if (flag_facts is not None or startup_facts is not None or paired_facts is not None) and provenance.get('embedded_addend') != 0:
+        if ((flag_facts is not None or startup_facts is not None or paired_facts is not None or
+             (long_shape is not None and form == 'H')) and provenance.get('embedded_addend') != 0):
             raise PrefixError(f'specialized tail target has nonzero or missing original embedded addend at {target:#x}')
         symbol = provenance.get('symbol', '')
         boot = (boot_functions or {}).get(symbol)

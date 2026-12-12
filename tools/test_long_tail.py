@@ -27,7 +27,8 @@ STACK = {'A': 32, 'B': 12, 'C': 16, 'D': 36, 'E': 120, 'F': 52, 'G': 32}
 
 class LongTailTests(unittest.TestCase):
     def validate(self, ops, *, entries=None, extra=None, enabled=True, provenance=None,
-                 proofs_out=None, boot=None, value=TARGET+DELTA, symbol='_f_2000'):
+                 proofs_out=None, boot=None, value=TARGET+DELTA, symbol='_f_2000',
+                 embedded=0):
         rom = bytearray(0x3000)
         for i,w in enumerate(ops):
             rom[START+i*2:START+i*2+2] = w.to_bytes(2, 'big')
@@ -35,7 +36,7 @@ class LongTailTests(unittest.TestCase):
             rom[pc:pc+2] = w.to_bytes(2, 'big')
         rom[POOL:POOL+4] = value.to_bytes(4, 'big')
         p = {POOL: dict(symbol=symbol, relocation_type='R_SH_DIR32', addend=0,
-                       binding='STB_GLOBAL', section='SHN_UNDEF', value=value)}
+                       binding='STB_GLOBAL', section='SHN_UNDEF', value=value, embedded_addend=embedded)}
         proofs = [] if proofs_out is None else proofs_out
         kw = dict(context_start=START, tail_proofs=proofs)
         if enabled:
@@ -87,6 +88,65 @@ class LongTailTests(unittest.TestCase):
             changed[-2] &= ~0x20  # JMP @Rn -> JSR @Rn
             changed += [0x000b,0x0009]
             self.assertEqual(self.validate(changed),[])
+
+    # In form H the target load follows the PR pop instead of preceding it.
+    H = [0x4f26, 0xd11b, 0x68f6, 0x69f6, 0x6af6, 0x6bf6,
+         0x6cf6, 0x6df6, 0x412b, 0x6ef6]
+
+    def test_r1_load_after_pr_restore(self):
+        proof, = self.validate(self.H)
+        self.assertEqual(proof['form'], 'H')
+        self.assertEqual(proof['load_pc'], START + 2)
+        self.assertEqual(proof['jump_pc'], START + 16)
+        self.assertEqual(proof['stack_increment'], 32)
+        self.assertEqual([e['operation'] for e in proof['effects']],
+                         ['restore_pr', 'literal_load'] + ['restore_register'] * 6 +
+                         ['tail_jump', 'restore_register'])
+        self.assertEqual([e['writes'][0] for e in proof['effects']
+                          if e['operation'] == 'restore_register'], list(range(8, 15)))
+        self.assertEqual(proof['delay_slot']['word'], '6ef6')
+        with self.assertRaisesRegex(PrefixError, 'indirect jump'):
+            self.validate(self.H, enabled=False)
+
+    def test_post_pr_load_rejects_changed_restores(self):
+        for index in (0, 2, 3, 4, 5, 6, 7, 9):
+            for bit in range(16):
+                ops = self.H.copy()
+                ops[index] ^= 1 << bit
+                with self.subTest(index=index, bit=bit), self.assertRaises(PrefixError):
+                    self.validate(ops)
+        for register in (0, 2, 3, 8, 14, 15):
+            ops = self.H.copy()
+            ops[1] = 0xd01b | register << 8
+            ops[-2] = 0x402b | register << 8
+            with self.subTest(register=register), self.assertRaises(PrefixError):
+                self.validate(ops)
+        for index in range(2, 8):
+            with self.subTest(drop=index), self.assertRaises(PrefixError):
+                self.validate(self.H[:index] + self.H[index + 1:])
+        with self.assertRaises(PrefixError):
+            self.validate(self.H[1:])
+
+    def test_post_pr_load_forbids_entry_after_restore(self):
+        root = START + 0x40
+        for pc in range(START + 2, START + len(self.H) * 2, 2):
+            with self.subTest(root=pc), self.assertRaises(PrefixError):
+                self.validate(self.H, entries={START: '_f_1000', pc: f'_f_{pc:x}', END: '_f_1080'})
+            for base, mask in [(0xa000, 0xfff), (0xb000, 0xfff), (0x8900, 0xff), (0x8d00, 0xff)]:
+                extra = {root: base | (((pc - root - 4) // 2) & mask), root + 2: 9,
+                         root + 4: 0x000b, root + 6: 9}
+                with self.subTest(pc=pc, branch=base), self.assertRaises(PrefixError):
+                    self.validate(self.H, entries={START: '_f_1000', root: '_f_1040',
+                                                   END: '_f_1080'}, extra=extra)
+
+    def test_post_pr_load_needs_original_zero_addend_and_reviewed_ram_target(self):
+        for change in [dict(provenance={}), dict(embedded=1), dict(embedded=None),
+                       dict(value=TARGET + DELTA + 4), dict(symbol='_f_2002'),
+                       dict(symbol='_soft_reset', boot={'_soft_reset': 0x686}, value=0x686)]:
+            proofs = []
+            with self.subTest(change=change), self.assertRaises(PrefixError):
+                self.validate(self.H, proofs_out=proofs, **change)
+            self.assertEqual(proofs, [])
 
     def test_generic_five_restore_window_still_fails(self):
         with self.assertRaises(PrefixError):
