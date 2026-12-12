@@ -312,11 +312,14 @@
     },
     {
       "address": "0x8c96",
-      "state": "open",
+      "state": "accepted",
       "class": "player-state-control-flow",
-      "evidence": "docs/research/2026-10-16-nonmatching-track.md",
-      "observation": "The functional build uses field_8c96.c for 998 bytes. The compiled context for f_9098 includes excluded expressions that do not represent the real loop.",
-      "next_question": "Recover the actual loop and its shared literal order in context with the newly matched f_8b86."
+      "evidence": "docs/research/2026-12-12-round-judge-match.md",
+      "observation": "All 998 bytes of the round decision match. The real score loop and both following functions share a 1632-byte unit starting at 0x8b20.",
+      "next_question": "Keep the three authentic loop literals, the mask at 0x90c8 and all six entry addresses stable.",
+      "supporting_evidence": [
+        "docs/research/2026-10-16-nonmatching-track.md"
+      ]
     },
     {
       "address": "0x7c08",

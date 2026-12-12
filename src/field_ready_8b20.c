@@ -1,5 +1,6 @@
-/* rom: 0x8b20 len: 0x176 func: f_8b20 flags: -macsave=1 -optimize=1 -speed */
-/* Readiness, lookup and field preparation share the pool at 0x8c2a. */
+/* rom: 0x8b20 len: 0x660 func: f_8b20 flags: -macsave=1 -optimize=1 -speed */
+/* VS preparation and round decisions. The pools at 0x8c2a and 0x90be
+ * serve multiple entry points in this unit. */
 struct field {
 	char pad0[0x2f4];
 	struct field *other;       /* 0x2f4 */
@@ -31,94 +32,35 @@ struct gs {
 	unsigned short w14;        /* 0x6064892 */
 };
 
-struct snd {
-	char pad0[0x10];
-	unsigned char b10;
-	char pad11;
-	unsigned char b12;
-};
-
-struct hs {
-	unsigned long l0;
-	unsigned long l4;
+struct scores {
+	char pad[0x44];
+	struct {
+		unsigned long a, b;
+	} section[10];
 };
 
 extern struct field g_6064898[2];
 extern struct gs g_6064884;
-extern struct snd g_6066188;
 extern unsigned long g_6064880;
 extern long g_6064750;
-extern long g_6064878;
-extern unsigned long g_6060008;
-extern long g_6079538;
-extern long g_606487c;
-extern short g_6079294;
-extern unsigned short g_6079290;
-extern unsigned short g_6079292;
-extern unsigned char g_6079296;
-extern unsigned char g_6079297;
-extern signed char g_6079298;
-extern signed char g_6079299;
-extern unsigned char g_607929a;
-extern unsigned char g_606475a[2];
 extern unsigned char g_606475e[2];
 extern unsigned char g_606488a;
 extern short g_6060036[1];
-extern short g_6060038;
+extern short g_6060038[1];
 extern unsigned char d_3a8cc[];
-extern unsigned char d_3a8cf[][2];
 extern short d_36314[];
 extern unsigned long g_6065750[];
-extern struct hs g_6065698[];
-extern unsigned short g_6066184;
-extern short g_60661a6;
-extern long g_60657a0;
-extern char g_6032884[], g_60328c4[], g_6033748[], g_6032904[];
+extern struct scores g_6065650;
 
-extern void f_2b1cc(void);
-extern void f_29f94(int, int, int, int);
-struct task;
-extern void f_247b0(struct task *);
-extern void f_2491c(void);
-extern void f_2b31e(void);
-extern void f_2ab56(int);
-extern void f_2ed3e(void);
-extern void f_1278(void);
 extern void f_19074(void);
 extern void f_2af5e(int, int, long);
-extern void f_18fec(void);
 extern int f_2b4e8(void);
-extern void f_2ecea(void);
-extern void f_b2f4(void);
 extern void f_331a(struct field *);
 extern void f_29cc6(int, int, int, int);
 extern void f_20250(void);
-extern void f_88b4(struct field *);
 extern void f_3510(struct field *);
 extern int f_2b816(void);
-extern void f_29f70(void);
-extern void f_247ee(void);
-extern void f_2f2cc(void);
-extern void f_2f3dc(void);
-extern void f_2ee38(void);
-extern void f_2ed06(void);
-extern void f_2eeaa(int);
-extern void f_175c4(void);
-extern void f_1340(unsigned char);
-extern void f_1715c(void);
-extern void f_2774a(short, int);
-extern void f_2a576(int, char *, long, int, int, int, int);
-extern long f_2beca(int);
-extern void f_e750(int, int, char *, int);
-extern short f_149b4(void);
-extern void f_1326c(void);
-extern void f_2e5aa(int);
 
-#define SPR0 ((volatile unsigned char *)0x2405ffe0)
-
-short f_88fe(void);
-short f_8c96(void);
-void f_96ac(void);
 void f_8b20(void)
 {
 	struct field *a = &g_6064898[0];
@@ -167,5 +109,175 @@ short f_8b86(unsigned char id)
 	while (g_6064750)
 		if (f_2b4e8())
 			return 7;
+	return 0;
+}
+
+#pragma inline(level_of)
+static unsigned short level_of(unsigned char i) { return g_6064898[i].w322; }
+
+#pragma inline(is_left)
+static int is_left(unsigned char i) { return i == 0; }
+
+#pragma inline(round_limit)
+static unsigned char round_limit(void) { return d_3a8cc[g_6060036[0]]; }
+
+/* Decide the round on level or timeout, then wait out the result screen.
+ * The three inactive assignments steer SHC register allocation. */
+int f_8c96(void)
+{
+	short r = 0;
+	unsigned short w1 = 0;
+	unsigned short w2 = 0;
+	struct field *a = &g_6064898[0];
+	struct field *b = &g_6064898[1];
+	unsigned char cur = g_6064884.b8;
+	unsigned char oth = is_left(cur);
+	short lim = d_36314[g_6060038[0]];
+	unsigned short s0, s1;
+	unsigned char need;
+	unsigned short k;
+
+	if (0)
+		g_6064884.w2 = r;
+	switch (g_6064884.b0) {
+	case 0:
+		if (!(g_6064880 & 0x300)) {
+			g_6064880 &= 0xfff3ffff;
+			if ((a->w322 >= (unsigned short)lim) | (b->w322 >= (unsigned short)lim)) {
+				s0 = level_of(cur);
+				s1 = g_6064898[oth].w322;
+				if (0)
+					g_6064880 = s0;
+				if (a->w322 >= (unsigned short)lim)
+					a->w322 = lim;
+				if (b->w322 >= (unsigned short)lim)
+					b->w322 = lim;
+				if (s0 >= s1)
+					g_6064880 |= cur == 0 ? 0x100 : 0x200;
+				else
+					g_6064880 |= oth == 0 ? 0x100 : 0x200;
+			} else if (!(a->l350 > 0)) {
+				s1 = g_6064898[cur].w322;
+				s0 = g_6064898[oth].w322;
+				if (s1 >= s0)
+					g_6064880 |= cur == 0 ? 0x100 : 0x200;
+				else
+					g_6064880 |= oth == 0 ? 0x100 : 0x200;
+				if (s1 == s0)
+					g_6064880 |= 0x80000;
+				else
+					g_6064880 |= 0x40000;
+			}
+		}
+		if (g_6064880 & 0x300) {
+			g_6064884.b0 = 1;
+			g_6064884.w2 = 300;
+			if (g_6064880 & 0x100)
+				g_6064884.b4[0]++;
+			if (g_6064880 & 0x200)
+				g_6064884.b4[1]++;
+			f_3510(&g_6064898[0]);
+			f_3510(&g_6064898[1]);
+			f_19074();
+			if (!(g_6064880 & 0x100))
+				break;
+			else if (!(g_6064880 & 0x200))
+				break;
+			g_6064884.w2 = 120;
+			g_6064880 &= ~0x300;
+			g_6064880 |= 0x400;
+			g_6064880 &= 0xfff3ffff;
+		}
+		break;
+	case 1:
+		if ((g_606475e[0] & 1) || (g_606475e[1] & 1)) {
+			if (g_6064884.w2 > 10)
+				g_6064884.w2 = 10;
+		}
+		if (0)
+			w2 = g_6064884.b4[oth];
+		if (g_6064884.w2 == 10) {
+			/* SHC retains this comparison before the decrement. */
+		}
+		if (--g_6064884.w2 != 0)
+			break;
+		need = round_limit();
+		if (g_6064884.b4[cur] >= need)
+			w1 = 1;
+		need = round_limit();
+		if (g_6064884.b4[oth] >= need)
+			w2 = 1;
+		if (g_6064880 & 0x400) {
+			if (w1 || w2) {
+				g_6064880 &= ~0x400;
+				if (w1)
+					g_6064880 |= cur == 0 ? 0x100 : 0x200;
+				else
+					g_6064880 |= cur == 0 ? 0x200 : 0x100;
+				g_6064884.w2 = 300;
+			} else {
+				g_6064880 |= 0x800;
+				g_6064880 |= 0x2000;
+			}
+		} else {
+			g_6064880 |= 0x800;
+			for (k = 0; k < 10; k++)
+				g_6065750[k] = g_6065650.section[k].b & 0xfffff;
+			if (w1 || w2) {
+				if (w1) {
+					if (g_6064884.b7 < 99)
+						g_6064884.b7++;
+					else
+						g_6064884.b7 = 99;
+					g_6064898[cur].w30c = g_6064884.w10[cur];
+				} else {
+					g_6064884.b7 = 1;
+					g_6064884.b8 = oth;
+					g_6064898[oth].w30c = g_6064884.w10[cur];
+					oth = cur;
+				}
+				r = f_8b86(oth);
+			} else {
+				g_6064880 |= 0x800;
+				g_6064880 |= 0x2000;
+			}
+			break;
+		}
+	}
+	return r;
+}
+
+void f_907c(void)
+{
+	g_6064880 &= ~0x2000;
+	g_6064880 |= 0x4000;
+	g_6064884.b6++;
+}
+
+short f_9098(void)
+{
+	switch (g_6064884.b0) {
+	case 0:
+		g_6064884.b0++;
+		f_29cc6(2, 20, 0, 6);
+		/* fall through */
+	case 1:
+		while (g_6064750)
+			if (f_2b816())
+				return 7;
+		g_6064884.b0++;
+		f_29cc6(0, 10, 0, 6);
+		/* fall through */
+	case 2:
+		g_6064880 &= ~0x20000;
+		g_6064898[0].l308 &= 0x7fffffff;
+		g_6064898[1].l308 &= 0x7fffffff;
+		g_6064898[0].l308 = 0x3004;
+		g_6064898[1].l308 = 0x3004;
+		g_6064898[1].w30c = 4;
+		g_6064898[0].w30c = 4;
+		g_6064880 = 4;
+		g_6064884.b0 = 0;
+	}
 	return 0;
 }

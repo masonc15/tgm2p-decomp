@@ -510,7 +510,7 @@ class PrefixCompileTests(unittest.TestCase):
         self.assertEqual(manifest['functions'], ['_f_8b20', '_f_8b7c', '_f_8b86'])
         self.assertTrue(set(manifest['functions']).issubset(names))
         self.assertEqual(manifest['kept_bytes'], 374)
-        self.assertEqual(manifest['context_bytes'], 374)
+        self.assertEqual(manifest['context_bytes'], 1632)
         self.assertFalse(manifest['literal_dependencies'])
         self.assertEqual([p['symbol'] for p in manifest['tail_proofs']], ['_f_20250'])
 
@@ -545,6 +545,30 @@ class PrefixCompileTests(unittest.TestCase):
             with self.subTest(addr=addr):
                 with self.assertRaisesRegex(PrefixError, 'differs from ROM at ' + addr):
                     self.run_case('field_ready_8b20.c', 0x8b20, 0x8b86,
+                                  mutation=(old, new), literal_tail_calls=True)
+
+    def test_round_judge_owns_complete_shared_pool(self):
+        names, manifest = self.run_case('field_ready_8b20.c', 0x8b20, 0x9180,
+                                        literal_tail_calls=True)
+        self.assertEqual(manifest['functions'], [
+            '_f_8b20', '_f_8b7c', '_f_8b86', '_f_8c96', '_f_907c', '_f_9098'])
+        self.assertTrue(set(manifest['functions']).issubset(names))
+        self.assertNotIn('_f_9180', names)
+        self.assertEqual(manifest['kept_bytes'], 1632)
+        self.assertEqual(manifest['context_bytes'], 1632)
+        self.assertEqual(manifest['context_sha256'],
+                         'a5fd9f61ded159f1cfaea9149f8e7f6cb89c606d13e359737ab11d522bc966dd')
+        self.assertFalse(manifest['literal_dependencies'])
+        self.assertEqual([t['symbol'] for t in manifest['tail_proofs']], ['_f_20250'])
+
+    def test_round_judge_rejects_changed_level_read_or_shared_mask(self):
+        for old, new, addr in [
+                ('s1 = g_6064898[cur].w322;', 's1 = level_of(cur);', '0x8dd4'),
+                ('g_6064884.w2 = 120;', 'g_6064884.w2 = 121;', '0x8e87'),
+                ('section[k].b & 0xfffff;', 'section[k].b & 0xffffe;', '0x90cb')]:
+            with self.subTest(addr=addr):
+                with self.assertRaisesRegex(PrefixError, 'differs from ROM at ' + addr):
+                    self.run_case('field_ready_8b20.c', 0x8b20, 0x9180,
                                   mutation=(old, new), literal_tail_calls=True)
 
     def test_field_flag_counter_uses_genuine_consumed_id_context(self):
