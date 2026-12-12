@@ -308,13 +308,14 @@
     },
     {
       "address": "0x7c08",
-      "state": "parked-until-relative-priority-evidence",
-      "evidence": "research/2026-10-13-announcement-priority-review/REPORT.md",
-      "observation": "Separate selectedpointer lowersbasepriority but retains wrongpair. Lateactualregisterindex recoversindexR4/baseR5 but demotesfieldR14\u2192R9/globalR11\u2192R12; gated3stages stop beforeordinarycompile. Wholefunctionregisterid already8failedcases. Actual eight-stage native driver now exactly reproduces archived REG/ILB. Original object root7c08/extent816 is correct but129 raw differences versus baseline24; the earlier gate is authenticated, not a stale-CMN artifact.",
-      "next_question": "Need genuine relativepriority change without highprioritylateweb demoting persistentfields. No wholeid or lateindex register repeats.",
+      "state": "accepted",
+      "evidence": "docs/research/2026-12-12-ready-go-match.md",
+      "observation": "The mode-test assignment, nested input call, widened key index and separate rotation branches reproduce all 816 bytes.",
+      "next_question": "Keep the original queue order, both input reads, and the shared remainder call.",
       "class": "native-pointer-web-allocation",
       "supporting_evidence": [
-        "docs/research/2026-10-17-announcement-native-gate.md"
+        "docs/research/2026-10-17-announcement-native-gate.md",
+        "research/2026-10-13-announcement-priority-review/REPORT.md"
       ]
     },
     {

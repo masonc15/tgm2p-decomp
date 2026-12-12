@@ -22,7 +22,7 @@
 0x007004 c-prefix src/field_7004.c
 0x007324 asm
 0x007658 c    src/speed_7956.c
-0x007c08 asm
+0x007c08 c    src/field_7c08.c
 0x007f38 c    src/f_7f38.c
 0x007fa0 asm
 0x008156 c-range src/item_flag_8156.c

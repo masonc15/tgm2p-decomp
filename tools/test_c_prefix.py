@@ -236,6 +236,28 @@ class PrefixCompileTests(unittest.TestCase):
                 names = {s.name for s in elf.get_section_by_name('.symtab').iter_symbols()}
             return names, json.loads(obj.with_suffix('.prefix.json').read_text())
 
+    def test_ready_go_and_input_rotation_complete_unit(self):
+        import build
+        import hashlib
+        names, manifest = self.run_case('field_7c08.c', 0x7c08, 0x7f38)
+        self.assertEqual(manifest['functions'], ['_f_7c08'])
+        self.assertIn('_f_7c08', names)
+        self.assertEqual(manifest['kept_bytes'], 816)
+        self.assertEqual(manifest['context_bytes'], 816)
+        self.assertEqual(manifest['context_sha256'],
+                         hashlib.sha256(build.fn.ROM[0x7c08:0x7f38]).hexdigest())
+        self.assertFalse(manifest['literal_dependencies'])
+
+    def test_ready_go_rejects_changed_schedule_index_and_rotation(self):
+        for old, new, address in [
+                ('if ((global = &g_6064880, f->mode) & 8)',
+                 'global = &g_6064880; if (f->mode & 8)', 0x7c18),
+                ('if (0) idx = id + id;', '', 0x7ec4),
+                ('rotation + 3', 'rotation + 2', 0x7ef1)]:
+            with self.subTest(old=old), self.assertRaisesRegex(
+                    PrefixError, f'differs from ROM at {address:#x}'):
+                self.run_case('field_7c08.c', 0x7c08, 0x7f38, mutation=(old, new))
+
     def test_settings_object_test_has_an_exact_complete_context(self):
         import build
         import hashlib
