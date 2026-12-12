@@ -26,6 +26,11 @@ class PermuterTargetTests(unittest.TestCase):
         # Grow an early function: every following compiled symbol/relocation
         # can move, but the target must still describe the unchanged ROM.
         source = (oc.ROOT / 'src/f_2f68.c').read_text()
+        # Keep rotation intact and give the single-function scorer a
+        # real mismatch just outside its selected range.
+        assert source.count('delay = 9;') == 1
+        (cases / 'rotation.c').write_text(source.replace('delay = 9;', 'delay = 7;'))
+        source = source[:source.index('long f_3f92(struct field *f, long g);')]
         old = 'p->w35c |= s;'
         assert old in source
         source = source.replace(old, old + '\n\tp->w300 = s;', 1)
@@ -99,14 +104,14 @@ class PermuterTargetTests(unittest.TestCase):
         self.assertEqual(binary.read_bytes(), self.oc.fn.ROM[0x2f68:0x4044])
 
     def test_exact_rotation_scores_zero_despite_unmatched_tail(self):
-        # The real C prefix matches through rotation; DAS after it does not.
+        # The rotation fixture differs from the ROM only in DAS.
         # A whole-unit scorer cannot give this requested function score zero.
         import toolchain
         sys.path.insert(0, str(toolchain.PERMUTER))
         from src.scorer import Scorer
         setup = self.root / 'exact-control'
         subprocess.run([sys.executable, str(self.oc.ROOT / 'tools/perm_setup.py'),
-                        'f_2f68', 'f_3a02', '--cases', str(self.oc.ROOT / 'src'),
+                        'rotation', 'f_3a02', '--cases', str(self.root / 'cases'),
                         '--dir', str(setup), '--no-lineswap'],
                        check=True, capture_output=True, text=True)
         settings = (setup / 'settings.toml').read_text()

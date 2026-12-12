@@ -1,8 +1,6 @@
-/* rom: 0x2f68 len: 0xd20 func: f_2f68 flags: -macsave=1 -optimize=1 -speed */
-/* c-prefix: only 0x2f68-0x3c88 is linked and counted as C. The marked
- * f_3c88 draft below supplies compiler context for the shared literal pool;
- * its instructions are discarded. tools/c_prefix.py verifies both the
- * retained bytes and the literal at 0x3d14 against the ROM on every build. */
+/* rom: 0x2f68 len: 0x10dc func: f_2f68 flags: -macsave=1 -optimize=1 -speed */
+/* Full state, collision, rotation, DAS and gravity unit, 0x2f68..0x4044.
+ * Rotation reads a word inside DAS. DAS reads a word inside gravity. */
 struct player;
 struct slot {
 	char pad0[12];
@@ -298,12 +296,17 @@ struct field {
 	char pad0[0xde - 4];
 	unsigned char h;           /* 0xde, rows including the walls */
 	unsigned char w;           /* 0xdf, columns including the walls */
-	char pad1[0x30c - 0xe0];
+	char pad1[0x2f4 - 0xe0];
+	struct field *other;
+	char pad_other[0x308 - 0x2f8];
+	unsigned long l308;
 	unsigned short mode;
 	unsigned char idx;
 	char pad2[0x322 - 0x30f];
 	unsigned short level;
-	char pad3[0x349 - 0x324];
+	char pad3[0x347 - 0x324];
+	signed char lock;
+	signed char lock_delay;
 	unsigned char das;
 	char pad4[0x35e - 0x34a];
 	unsigned short flags;      /* 0x35e; low nibble is the piece type */
@@ -311,7 +314,11 @@ struct field {
 	unsigned char rot;
 	char pad6;
 	union {
-		struct { short x; char pad[2]; long y; } p;
+		struct {
+			short x;
+			char pad[2];
+			union { long l; struct { short row; unsigned short frac; } s; } y;
+		} p;
 		short pos[4];
 	} u;
 };
@@ -473,10 +480,12 @@ unsigned char f_3a02(struct field *f, short x, short y, unsigned char rot)
   return 0;
 }
 
-/* CONTEXT ONLY BELOW THIS LINE. Not linked, not counted as matched C.
- * This nonmatching DAS draft makes SHC emit f_3a02's shared pool in its
- * original position. Keep its source ordinary C; never patch instructions. */
 extern unsigned char g_606475e[];
+extern void f_2e6fc(short);
+
+/* Sideways movement with DAS: a fresh press moves at once and resets the
+ * charge counter, a held direction moves once the counter reaches the
+ * delay for the current level. Big mode moves two columns. */
 void f_3c88(struct field *f)
 {
   unsigned char idx;
@@ -513,6 +522,9 @@ void f_3c88(struct field *f)
   {
     if (g_606475e[idx] & 0x10)
     {
+      /* Keep delay live through the first input test so SHC extends
+       * it directly into the comparison register in the branch slot. */
+      if (0) { if (delay) dir = 0x10; }
       f->das = 0;
       dir = 0x10;
     }
@@ -521,7 +533,8 @@ void f_3c88(struct field *f)
     else
       dir = 0x10;
   }
-  if (g_606475a[idx] & 0x20)
+  /* Taking the first byte's address selects R2 for this key read. */
+  if ((&g_606475a[0])[idx] & 0x20)
   {
     if (g_606475e[idx] & 0x20)
     {
@@ -554,4 +567,89 @@ void f_3c88(struct field *f)
       x += 1;
   }
   f->u.p.x = x;
+}
+
+long f_3f92(struct field *f, long g);
+
+/* Gravity and lock delay for one frame.
+ * The sound routine is ROM 0x2e6fc, copied to RAM 0x0602df7c. */
+void f_3e2e(struct field *f, unsigned long g)
+{
+  char rot;
+  short x;
+  struct hits *h;
+  union { long l; struct { short row; unsigned short frac; } s; } y;
+  rot = f->rot;
+  x = f->u.p.x;
+  h = &g_6077608;
+  y.l = f_3f92(f, g);
+  if (!f_35f0(f, x, y.s.row, rot))
+  {
+    if (f->u.p.y.s.row > y.s.row)
+      f->lock = f->lock_delay;
+    f->u.p.y.l = y.l;
+  }
+  if (f_35f0(f, x, f->u.p.y.s.row - 1, rot) && (!(f->mode & 4) || h->a != 0))
+  {
+    if (f->lock == f->lock_delay)
+      f_2e6fc(33);
+    if (f->lock)
+      f->lock--;
+    f->u.p.y.s.frac = 0xffff;
+    if ((g_606475a[f->idx] & 0xf0) == 0x40)
+    {
+      if (f->mode & 0x1000)
+      {
+        if (f->level >= 0)
+        {
+          if (g_6079288[f->idx])
+            f->lock = 0;
+        }
+        else
+          f->lock = 0;
+      }
+      else if (f->level >= 900)
+      {
+        if (g_6079288[f->idx])
+          f->lock = 0;
+      }
+      else
+        f->lock = 0;
+    }
+  }
+  if (f->lock <= 0)
+  {
+    f_30d0((struct player *)f);
+    if (g_6064880 & 4)
+      f->other->l308 |= 0x80000000;
+  }
+}
+
+/* Moves the piece down by g (16.16 rows): the fraction always, then one
+ * whole row at a time while the row below is free. Returns the new y. */
+long f_3f92(struct field *f, long g)
+{
+  short n;
+  char rot;
+  short x;
+  union { long l; struct { short row; unsigned short frac; } s; } y;
+  n = g >> 16;
+  rot = f->rot;
+  x = f->u.p.x;
+  if (n < 1)
+    y.l = f->u.p.y.l - g;
+  else
+  {
+    y.l = f->u.p.y.l - (unsigned short)g;
+    if (!f_35f0(f, x, y.s.row, rot))
+      while (n > 0)
+      {
+        if (f_35f0(f, x, y.s.row - 1, rot))
+          n = 0;
+        else
+          y.l -= 0x10000;
+        n--;
+      }
+  }
+  return y.l;
 }

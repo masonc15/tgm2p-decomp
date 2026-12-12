@@ -852,6 +852,34 @@ class PrefixCompileTests(unittest.TestCase):
         self.assertEqual(manifest['literal_dependencies'],
                          [dict(pc=0x3c4c, target=0x3d14, size=2, value='0364')])
 
+    def test_das_context_includes_rotation_and_gravity(self):
+        import build
+        import hashlib
+        names, manifest = self.run_case('f_2f68.c', 0x3c88, 0x3e2e, context_start=0x2f68)
+        self.assertEqual(manifest['functions'], ['_f_3c88'])
+        self.assertIn('_f_3c88', names)
+        self.assertNotIn('_f_3a02', names)
+        self.assertNotIn('_f_3e2e', names)
+        self.assertEqual(manifest['kept_bytes'], 422)
+        self.assertEqual(manifest['context_bytes'], 4316)
+        self.assertEqual(manifest['context_sha256'],
+                         hashlib.sha256(build.fn.ROM[0x2f68:0x4044]).hexdigest())
+        self.assertEqual(manifest['literal_dependencies'],
+                         [dict(pc=0x3e18, target=0x3f0c, size=2, value='0364')])
+
+    def test_das_rejects_wrong_delay_index_or_key_read(self):
+        for old, new in [('delay = 9;', 'delay = 7;'),
+                         ('unsigned char idx;\n  char rot;', 'char idx;\n  char rot;'),
+                         ('(&g_606475a[0])[idx]', 'g_606475a[idx]')]:
+            with self.subTest(old=old), self.assertRaisesRegex(PrefixError, 'differs from ROM'):
+                self.run_case('f_2f68.c', 0x3c88, 0x3e2e, context_start=0x2f68,
+                              mutation=(old, new))
+
+    def test_das_removed_delay_use_shifts_gravity(self):
+        with self.assertRaisesRegex(PrefixError, 'prefix must start/end at contextual function boundaries'):
+            self.run_case('f_2f68.c', 0x3c88, 0x3e2e, context_start=0x2f68,
+                          mutation=('if (0) { if (delay) dir = 0x10; }', ''))
+
     def test_draw_piece_context_matches_both_bodies_and_shared_pool(self):
         import build
         import hashlib
