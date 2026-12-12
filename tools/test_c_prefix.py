@@ -830,6 +830,27 @@ class PrefixCompileTests(unittest.TestCase):
         self.assertEqual(manifest['literal_dependencies'],
                          [dict(pc=0x3c4c, target=0x3d14, size=2, value='0364')])
 
+    def test_draw_piece_context_matches_both_bodies_and_shared_pool(self):
+        import build
+        import hashlib
+        names, manifest = self.run_case('draw_15f10.c', 0x15fae, 0x163fc, context_start=0x15f10)
+        self.assertEqual(manifest['functions'], ['_f_15fae'])
+        self.assertIn('_f_15fae', names)
+        self.assertNotIn('_f_15f10', names)
+        self.assertNotIn('_f_163fc', names)
+        self.assertEqual(manifest['kept_bytes'], 1102)
+        self.assertEqual(manifest['context_bytes'], 1260)
+        self.assertEqual(manifest['context_sha256'],
+                         hashlib.sha256(build.fn.ROM[0x15f10:0x163fc]).hexdigest())
+        self.assertFalse(manifest['literal_dependencies'])
+
+    def test_draw_piece_rejects_changed_preview_and_palette(self):
+        for old, new in [('state == 8', 'state == 9'), ('palette = 48;', 'palette = 47;'),
+                         ('if (0) color = color + color;', '')]:
+            with self.subTest(old=old), self.assertRaisesRegex(PrefixError, 'differs from ROM'):
+                self.run_case('draw_15f10.c', 0x15fae, 0x163fc,
+                              context_start=0x15f10, mutation=(old, new))
+
     def test_draw_prefix_has_no_context_export(self):
         names, manifest = self.run_case('draw_15f10.c', 0x15f10, 0x15fae)
         self.assertIn('_f_15f10', names)

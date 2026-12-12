@@ -1,8 +1,16 @@
-/* rom: 0x15f10 len: 0x9e func: f_15f10 flags: -macsave=1 -optimize=1 -speed */
-/* c-prefix: only f_15f10 (0x15f10-0x15fae) is linked. f_15fae is
- * nonmatching compiler context for the shared literal pool, not coverage. */
-struct frame { char pad[12]; };
-struct point { short x, y; };
+/* rom: 0x15f10 len: 0x4ec func: f_15f10 flags: -macsave=1 -optimize=1 -speed */
+/* Select the preview palette and draw a piece from its occupied cells. */
+struct piece {
+	short x;              /* 0x0 */
+	short y;              /* 0x2: low 10 bits y, top 6 bits piece count */
+	unsigned char b4;     /* 0x4 */
+	unsigned char pad5;
+	unsigned char b6;     /* 0x6 */
+	unsigned char pad7;
+	unsigned char b8;     /* 0x8 */
+	unsigned char b9;     /* 0x9 */
+	short w10;            /* 0xa */
+};
 struct field {
 	char pad0[0xde];
 	unsigned char height;      /* 0x0de */
@@ -30,16 +38,16 @@ struct field {
 	unsigned char b380;        /* 0x380 */
 };
 extern void f_2af5e(int, int, void *);
-extern void f_11680(struct frame *, short, short, short, short, short, short, short);
-extern unsigned long f_3f92(struct field *, long);
-extern long f_2beca(int);
+extern void f_11680(struct piece *, short, short, unsigned char, short, short, short, unsigned char);
+extern long f_3f92(struct field *, long);
+extern unsigned long f_2beca(unsigned long);
 extern unsigned long g_6064880;
 extern char d_64310[], d_65310[], d_64b10[], d_63f10[], d_64710[];
 extern char *d_3b37c[];
 extern short d_3b340[];
 extern short d_3b356[];
-extern char d_363cc[][4][4][4];
-extern struct frame d_a5e1c[], d_a5e28[], d_a5d5c[];
+extern unsigned char d_363cc[][4][4][4];
+extern struct piece d_a5e1c[], d_a5e28[], d_a5d5c[];
 
 void f_15f10(struct field *f, unsigned char k)
 {
@@ -63,113 +71,126 @@ void f_15f10(struct field *f, unsigned char k)
 		f_2af5e(size, 16, d_64710);
 }
 
-/* CONTEXT ONLY: discarded after compilation. Its shared literal values
- * are checked against the original assembly-side pool on every build. */
+/* Draw the active piece (0), next preview (1) or drop shadow (2). */
 void f_15fae(struct field *f, unsigned char k, int draw)
 {
 	short x0, y0;
-	char t;
-	short v;
+	char state_byte;
+	int state;
+	short piece;
 	char rot;
-	short n, d, cx, cy, lvl;
-	short px, py, c, x, step, i, j, s;
-	long fl;
-	short type;
-	struct frame *frm;
-	short pal;
+	short units, cx, cy;
+	short px, py, color, x, i, j, scale;
+	long piece_flags;
+	struct piece *frame;
+	short palette;
+	unsigned char *row;
+	unsigned long mode;
 
 	if (!draw)
 		return;
-	t = f->u35c.w;
+	state_byte = f->u35c.w;
 	x0 = f->shake[0] + f->pos[0];
 	y0 = f->shake[1] + f->pos[1];
 	if (k == 1) {
-		v = t == 8 ? f->w35e : f->w360;
-		if ((g_6064880 & 2) && t == 10)
+		state = state_byte;
+		if (state == 8)
+			piece = f->w35e;
+		else
+			piece = f->w360;
+		if (((mode = g_6064880) & 2) && state == 10)
 			rot = f->b362;
 		else
 			rot = 0;
-		if (g_6064880 & 4)
-			n = (short)((f->b30e == 0 ? 0x30000 : 0xa0000) >> 16);
+		if (mode & 4)
+			units = (short)((f->b30e == 0 ? 0x30000 : 0xa0000) >> 16);
 		else
-			n = 4;
-		d = 0;
-		if (v & 0x200) {
-			d = 16;
-			n--;
+			units = 4;
+		py = 0;
+		if (piece & 0x200) {
+			py = 16;
+			units--;
 		}
-		px = n * 8 + x0 - (f->width / 2) * 8;
-		py = y0 - (f->height + 3) * 8 - d;
-		c = 9;
+		px = units * 8 + x0 - (f->width / 2) * 8;
+		py = y0 - (f->height + 3) * 8 - py;
+		color = 9;
 	} else {
-		v = f->w35e;
+		piece = f->w35e;
 		rot = f->b362;
 		cx = f->p364[0];
 		cy = f->p364[2];
-		if (v & 0x200) {
+		if (piece & 0x200) {
 			cy++;
 			cx -= 2;
 		}
 		px = cx * 8 + x0 - (f->width / 2) * 8;
 		py = (f->height - cy - 2) * 8 + y0 - (f->height - 2) * 8 - 6;
-		lvl = f->b347 / 6;
+		color = f->b347 / 6;
 		if (f->b347 % 6 > 0)
-			lvl++;
-		if (lvl <= 0)
-			lvl = 0;
-		else if (lvl >= 4)
-			lvl = 4;
-		c = lvl + 4;
+			color++;
+		if (color <= 0)
+			color = 0;
+		else if (color >= 4)
+			color = 4;
+		color += 4;
 	}
 	if (k == 2) {
-		v = f->w35e;
+		piece = f->w35e;
 		rot = f->b362;
 		cx = f->p364[0];
 		cy = (short)(f_3f92(f, 0x140000) >> 16);
-		if (v & 0x200) {
+		if (piece & 0x200) {
 			cy++;
 			cx -= 2;
 		}
 		px = cx * 8 + x0 - (f->width / 2) * 8;
 		py = (f->height - cy - 2) * 8 + y0 - (f->height - 2) * 8 - 6;
-		c = 4;
+		color = 4;
 	}
-	fl = v;
-	if (fl & 0x400)
-		frm = d_a5e1c;
-	else if (fl & 0x2000) {
-		frm = d_a5e28;
+	piece_flags = piece;
+	if ((unsigned long)piece_flags & 0x400)
+		frame = d_a5e1c;
+	else if ((unsigned long)piece_flags & 0x2000) {
+		frame = d_a5e28;
 		if (k == 1)
-			frm += f->b380 - 1;
+			frame += f->b380 - 1;
 		else
-			frm += f->b37f - 1;
+			frame += f->b37f - 1;
 	} else
-		frm = d_a5d5c;
-	if (fl & 0x2000)
-		pal = d_3b356[(k == 1 ? f->b380 : f->b37f) - 1];
-	else if (fl & 0x800)
-		pal = 48;
-	else if (fl & 0x400)
-		pal = 0x80;
+		frame = d_a5d5c;
+	if (piece_flags & 0x2000) {
+		if (k == 1)
+			palette = d_3b356[f->b380 - 1];
+		else
+			palette = d_3b356[f->b37f - 1];
+	} else if (piece_flags & 0x800)
+		palette = 48;
+	else if (piece_flags & 0x400)
+		palette = 0x80;
+	else if (piece_flags & 0x100)
+		palette = d_3b340[f_2beca(7)];
 	else
-		pal = d_3b340[(fl & 0x100) ? f_2beca(7) : (fl & 15) - 2];
-	c += pal;
-	if (fl & 0x200) {
-		n = 2;
-		s = 127;
+		palette = d_3b340[(piece_flags & 15) - 2];
+	/* SHC allocation hint. Keep the color in r12 across the row loop. */
+	if (0) color = color + color;
+	color += palette;
+	if (piece_flags & 0x200) {
+		units = 2;
+		scale = 127;
 	} else {
-		n = 1;
-		s = 63;
+		units = 1;
+		scale = 63;
 	}
-	type = v & 15;
-	step = n * 8;
+	piece &= 15;
+
 	for (i = 0; i < 4; i++) {
+		row = d_363cc[piece][i][rot];
+		j = 0;
 		x = px;
-		for (j = 0; j < 4; j++) {
-			if (d_363cc[type][i][rot][j])
-				f_11680(frm, py, x, c, 100, s, s, 0);
-			x += step;
+		for (; j < 4; row++, j++, x = x + units * 8) {
+			if (*row)
+				f_11680(frame, py, x, color, 100, scale, scale, 0);
 		}
-		py += step;
+		py += units * 8;
 	}
 }

@@ -326,11 +326,12 @@
       "next_question": "Recover original iR9,yyR14,lSP4,aeSP0 using genuine scalar lifetimes and clash evidence; no loop syntax, aggregate or registerhint matrix."
     },
     {
-      "state": "parked-until-frame-web-lifetime-evidence",
-      "evidence": "research/2026-10-13-producer-triage/REPORT.md",
-      "observation": "Genuine fourbodycontext leavesfirst1248bytes identical. Nativey0andfrm disjointlyreuseR8 whileconstant4 overlapsboth. Scalarframeaddresstype keepspriority17/profit5 andhomes unchanged;14stages, no gain.",
-      "next_question": "Find genuine consumedframe operation changing overlap/profit; y0-onlyspill andintegertype alonecannotfreeR8.",
-      "address": "0x15fae"
+      "state": "accepted",
+      "evidence": "docs/research/2026-12-12-piece-draw-match.md",
+      "observation": "The row pointer, shared color and y coordinates recover the original 28-byte frame. Both functions and the complete shared pool match all 1260 bytes.",
+      "next_question": "Resolved. The two later routines start at 0x163fc and 0x16938.",
+      "address": "0x15fae",
+      "do_not_repeat": "Preserve the complete drawing unit including its allocation hint and the separate test for the first 158 bytes."
     },
     {
       "state": "parked-duplicate-interrupt-controls",
