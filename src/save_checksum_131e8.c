@@ -1,4 +1,4 @@
-/* rom: 0x131e8 len: 0x84 func: f_131e8 context-rom: 0x131e8 flags: -macsave=1 -optimize=1 -speed */
+/* rom: 0x131e8 len: 0x29c func: f_131e8 flags: -macsave=1 -optimize=1 -speed */
 /* C identifier-list EEPROM definitions receive promoted integer arguments.
  * Callers use no-prototype declarations; the implementation stores byte addresses.
  * Both sides are verified against the original machine code (checkpoint122). */
@@ -56,7 +56,8 @@ void f_1326c(void)
 	short o;
 	unsigned short s;
 	int i;
-	long m;
+	long mask, bit;
+	void *p;
 
 	if (g_607cf0c)
 		return;
@@ -65,19 +66,28 @@ void f_1326c(void)
 	s = f_131e8();
 	E.sum = s;
 	o = OFS(&E.sum);
-	f_30844(o, (unsigned char *)(&s), 2);
+	f_30844(o, (unsigned char *)&s, 2);
 	f_2b4e8();
 	for (i = 0; i < 19; i++) {
-		m = 1;
-		m <<= i;
-		if (!(g_60794bc & m))
+		bit = 1;
+		mask = bit << i;
+		/* Dead use keeps bit and mask in distinct SHC registers
+		 * through the shift (R5 and R4, respectively). */
+		if (0) mask = mask & bit;
+		if (!(g_60794bc & mask))
 			continue;
-			g_60794bc &= ~m;
-		f_30844(OFS(E.t44[i]), (unsigned char *)(E.t44[i]), 8);
-		if (i >= 16)
-			f_30844(OFS(E.tdc[i - 16]), (unsigned char *)(E.tdc[i - 16]), 8);
-		if (i >= 10 && i < 13)
-			f_30844(OFS(&E.tf4[i - 10]), (unsigned char *)(&E.tf4[i - 10]), 2);
+		mask = ~mask;
+		g_60794bc &= mask;
+		o = OFS(E.t44[i]);
+		f_30844(o, (unsigned char *)E.t44[i], 8);
+		if (i >= 16) {
+			o = OFS(p = E.tdc[i - 16]);
+			f_30844(o, (unsigned char *)p, 8);
+		}
+		if (i >= 10 && i < 13) {
+			o = OFS(p = &E.tf4[i - 10]);
+			f_30844(o, (unsigned char *)p, 2);
+		}
 		f_2b4e8();
 	}
 }

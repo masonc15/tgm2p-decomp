@@ -505,9 +505,26 @@ class PrefixCompileTests(unittest.TestCase):
             dict(pc=0x13220, target=0x132be, size=2, value='00dc'),
             dict(pc=0x13244, target=0x132c0, size=2, value='00f4')])
         self.assertEqual(manifest.get('tail_proofs', []), [])
-        with self.assertRaisesRegex(PrefixError, 'differs from ROM'):
+
+    def test_save_writer_matches_only_with_correct_shift_and_mask(self):
+        names, manifest = self.run_case('save_checksum_131e8.c', 0x131e8, 0x13378,
+                                        context_start=0x131e8)
+        self.assertEqual(manifest['functions'], ['_f_131e8', '_f_1326c'])
+        self.assertIn('_f_1326c', names)
+        self.assertNotIn('_f_13378', names)
+        self.assertNotIn('_f_13380', names)
+        self.assertEqual(manifest['kept_bytes'], 400)
+        self.assertEqual(manifest['context_bytes'], 668)
+        with self.assertRaisesRegex(PrefixError, 'contextual function boundaries'):
             self.run_case('save_checksum_131e8.c', 0x131e8, 0x13378,
-                          context_start=0x131e8)
+                          context_start=0x131e8,
+                          mutation=('if (0) mask = mask & bit;', ''))
+        for mutation in [('if (0) mask = mask & bit;', 'if (0) mask &= bit;'),
+                         ('bit = 1;', 'bit = 2;')]:
+            with self.subTest(mutation=mutation):
+                with self.assertRaisesRegex(PrefixError, 'differs from ROM'):
+                    self.run_case('save_checksum_131e8.c', 0x131e8, 0x13378,
+                                  context_start=0x131e8, mutation=mutation)
 
     def test_save_dirty_setter_keeps_real_direct_branch_destination(self):
         names, manifest = self.run_case('save_checksum_131e8.c', 0x13378, 0x13380,

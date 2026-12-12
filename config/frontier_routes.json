@@ -130,7 +130,7 @@
       "evidence": "docs/research/2026-12-12-save-reader-match.md",
       "observation": "The entire 260-byte reader matches. Bind each buffer inside OFS, increment the first counter with i = i + 1, and copy the first and third offsets into the short call argument. The 0x13378-0x13484 range also retains the existing dirty setter.",
       "do_not_repeat": "Prior width/prototype/increment/pointer/helper families or same semantic domain as if new. Gate/dirty pairing is not exhaustive.",
-      "next_question": "Keep the exact reader, checksum and dirty setter while recovering the writer at 0x1326c.",
+      "next_question": "Resolved. The checksum, writer, dirty setter and reader now form a single C unit.",
       "supporting_evidence": [
         "docs/research/2026-10-10-predicate-semantic-round.md",
         "docs/research/2026-10-05-save-reader-materialization.md"
@@ -371,10 +371,14 @@
     },
     {
       "address": "0x1326c",
-      "state": "parked-until-genuine-seed-interference",
-      "evidence": "research/2026-10-13-save-writer-review/REPORT.md",
-      "observation": "Native PEP40c0c0 retargets immediate1 R4\u2192R0 and deletes R4\u2192R0 at40c2e4 after both417cc0 reference checks returnzero. Native outputs authenticated,668context,writer88diff,protected140exact,eightstages.",
-      "next_question": "Require a genuine consumed register-reference/lifetime difference blocking observed destination propagation without extra argument bindings; prior seed/formal families closed."
+      "state": "accepted",
+      "evidence": "docs/research/2026-12-12-save-writer-match.md",
+      "observation": "All 268 bytes match. A dead use of the shifted mask and its seed keeps R4 and R5 distinct. Invert mask before updating the dirty bits. The two conditional writes assign their buffer inside OFS. All four functions now compile together as ordinary C for 0x131e8-0x13484.",
+      "next_question": "Resolved. Keep the seed lifetime and the EEPROM call declarations in the complete unit.",
+      "supporting_evidence": [
+        "research/2026-10-13-save-writer-review/REPORT.md",
+        "docs/research/2026-10-03-save-seed-allocation.md"
+      ]
     },
     {
       "address": "0x88fe",
