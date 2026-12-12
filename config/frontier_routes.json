@@ -320,11 +320,14 @@
     },
     {
       "address": "0x26ff0",
-      "state": "parked-until-scalar-storage-evidence",
+      "state": "context-only",
       "class": "source-order-and-stack-storage",
-      "evidence": "research/2026-10-13-redraw-counter-storage/REPORT.md",
-      "observation": "Row-store order restores16bytes; realaggregate recoversiR9 but addsaggregatebaseR14/frame48. Registercountercontrol retains pointersinregisters, frame36/root-32; protected140exact. Allthree distinctstorage/loop familiesclosed.",
-      "next_question": "Recover original iR9,yyR14,lSP4,aeSP0 using genuine scalar lifetimes and clash evidence; no loop syntax, aggregate or registerhint matrix."
+      "evidence": "docs/research/2026-12-12-animation-entry-match.md",
+      "observation": "Addressable scalar record and destination pointers give the required 572-byte length and the exact following helper. The redraw instructions still differ.",
+      "next_question": "Recover i in r9 and the entry pointer at sp+0 while preserving both wrappers and the 228-byte lookup.",
+      "supporting_docs": [
+        "research/2026-10-13-redraw-counter-storage/REPORT.md"
+      ]
     },
     {
       "state": "accepted",
@@ -545,13 +548,14 @@
     },
     {
       "address": "0x2722c",
-      "state": "parked-until-shared-pool-and-scalar-pointer-evidence",
+      "state": "accepted",
       "class": "pointer-storage-and-predecessor-owned-literal",
-      "evidence": "research/2026-10-17-animation-entry-storage/VERIFICATION.json",
-      "observation": "One8stage standard register-field control leaves entire892byte context identical. Actualroot271fe,226extent;224fixed-target differences including48missing. Accepted140prefixexact. Original preceding26ff0 loads__modls272cc at271a0/271f4/2720c, so standalone helper not established.",
-      "next_question": "Recover genuine predecessor layout and original shared R14 field/record pointer storage; no registerhint matrix or synthetic literal owner.",
+      "evidence": "docs/research/2026-12-12-animation-entry-match.md",
+      "observation": "Reusing i for the current selector and returning early for an empty strip recover all 228 bytes and both remainder addresses.",
+      "next_question": "Preserve the four roots, the 140 wrapper bytes and both remainder literals while matching the intervening redraw.",
       "supporting_docs": [
-        "docs/research/2026-10-17-helper-storage-and-screen-call.md"
+        "docs/research/2026-10-17-helper-storage-and-screen-call.md",
+        "research/2026-10-17-animation-entry-storage/VERIFICATION.json"
       ]
     },
     {

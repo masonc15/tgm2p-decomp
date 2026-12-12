@@ -1,12 +1,8 @@
-/* rom: 0x26ff0 len: 0x320 func: f_26ff0 flags: -macsave=1 -optimize=1 -speed */
-/* difftest-nonreturning: f_2722c (with a zero-length animation strip, `while (*row < 0) *row += l->l100;` never ends, in the original too) */
+/* rom: 0x26ff0 len: 0x23c func: f_26ff0 flags: -macsave=1 -optimize=1 -speed */
 /* Non-matching, functionally equivalent C (not a matching decompilation).
  * f_26ff0: redraws the whole 32x16-tile layer bank k of field i's current
  * record from its animation strip, then wraps the pending scroll counters
  * modulo 16.
- * f_2722c: finds the animation entry holding source row y of field i's
- * current record (wrapping negative rows by the strip length), storing the
- * row within the entry and the rows remaining below it.
  */
 struct field {
 	short w0;
@@ -75,11 +71,8 @@ extern struct field g_60ad6a0[4];
 extern struct rec104 g_60ad228[11];
 #define REC(i) ((struct field *)((char *)g_60ad6a0 + (short)((i) * (short)sizeof(struct field))))
 
-struct animent *f_2722c(long i, short y, short *row, short *remain);
-
-/* The caller passes the field index and source row at full register width. */
-typedef struct animent *(*find_fn)(long, long, short *, short *);
-#define FIND ((find_fn)f_2722c)
+/* The redraw caller passes the field and source row in full-width registers. */
+extern struct animent *f_2722c(long, long, short *, short *);
 
 void f_26ff0(long i, long cur, long k)
 {
@@ -102,7 +95,7 @@ void f_26ff0(long i, long cur, long k)
 	py = ((-l->l40[(short)k] - 16) >> 4) + (-l->l80 >> 4);
 	for (yy = 0; yy < 32; yy++, py++) {
 		dest = (char *)l->l4[(short)k] + ((sy + yy) & 31) * 4;
-		ae = FIND(i, py, &row, &remain);
+		ae = f_2722c(i, py, &row, &remain);
 		if (ae->a->flags & 0x100000) {
 			long *data = (long *)(ae->a + 1) + row * ae->a->w4;
 			ix = sx;
@@ -127,45 +120,4 @@ void f_26ff0(long i, long cur, long k)
 	}
 	l->w56[(short)k] %= 16;
 	l->w60[(short)k] %= 16;
-}
-
-struct animent *f_2722c(long i, short y, short *row, short *remain)
-{
-	struct field *f = REC(i);
-	struct rec104 *l;
-	struct animent *ae, *first;
-	unsigned short id;
-
-	id = f->a24[(unsigned short)f->w6];
-	l = (struct rec104 *)((char *)g_60ad228 + (short)(id * 104));
-	ae = l->ae;
-	first = ae;
-	if (ae->a) {
-		*row = y;
-		while (*row < 0) {
-			if (l->l96) {
-				*row += l->l100;
-				ae = (struct animent *)l->l96;
-				first = ae;
-			} else {
-				*row += l->l20;
-			}
-		}
-		goto test;
-		do {
-			*row -= ae->a->w6 * (short)ae->n;
-			ae++;
-			if (!ae->a) {
-				if (l->l96)
-					ae = (struct animent *)l->l96;
-				else
-					ae = first;
-			}
-test:
-			;
-		} while (ae->a->w6 * ae->n <= *row);
-		*remain = ae->a->w6 - *row - 1;
-		*row %= ae->a->w6;
-	}
-	return ae;
 }

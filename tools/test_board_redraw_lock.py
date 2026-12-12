@@ -15,6 +15,64 @@ class NativeRedrawLockTests(unittest.TestCase):
             shcc=build.SHCC, version=build.SHC_VERSION, flags=build.c_flags(src),
             symbols=build.read_symbols(), assembler=build.AS, context_start=0x26f64)
 
+    def compile_lookup(self, src, out, rom):
+        import build
+        from c_prefix import compile_prefix
+        return compile_prefix(src, out, 0x2722c, 0x27310, rom=rom,
+                              shcc=build.SHCC, version=build.SHC_VERSION,
+                              flags=build.c_flags(src), symbols=build.read_symbols(),
+                              assembler=build.AS, context_start=0x26f64)
+
+    def test_lookup_retains_real_redraw_pool(self):
+        import build
+        from elftools.elf.elffile import ELFFile
+        rom = build.fn.ROM
+        with tempfile.TemporaryDirectory() as td:
+            out = Path(td) / 'lookup.o'
+            self.compile_lookup(build.ROOT / 'src/board_redraw_lock_26faa.c', out, rom)
+            proof = json.loads(out.with_suffix('.prefix.json').read_text())
+            self.assertEqual(proof['functions'], ['_f_2722c'])
+            self.assertEqual(proof['kept_bytes'], 228)
+            self.assertEqual(proof['context_bytes'], 940)
+            self.assertEqual(proof['literal_dependencies'], [])
+            self.assertEqual(out.with_suffix('.prefix.bin').read_bytes(), rom[0x2722c:0x27310])
+            context = out.with_suffix('.context.bin').read_bytes()
+            self.assertEqual(context[:140], rom[0x26f64:0x26ff0])
+            with out.with_suffix('.context.o').open('rb') as stream:
+                symtab = ELFFile(stream).get_section_by_name('.symtab')
+                roots = {s.name: s['st_value'] + 0x26f64 for s in symtab.iter_symbols()
+                         if s['st_info']['type'] == 'STT_FUNC' and s['st_shndx'] != 'SHN_UNDEF'}
+                self.assertEqual(roots, {'_f_26f64': 0x26f64, '_f_26faa': 0x26faa,
+                                         '_f_26ff0': 0x26ff0, '_f_2722c': 0x2722c})
+            self.assertEqual(context[0x272c8-0x26f64:0x272dc-0x26f64],
+                             bytes.fromhex('0e50ffff0603076c060ad6a0060ad22806030b3c'))
+            # Three original long remainder calls and the helper's short remainder.
+            for pc, addr in [(0x271a0, 0x272cc), (0x271f4, 0x272cc),
+                             (0x2720c, 0x272cc), (0x272b8, 0x272d8)]:
+                op = int.from_bytes(rom[pc:pc + 2], 'big')
+                self.assertEqual(op >> 12, 13)
+                self.assertEqual(((pc + 4) & ~3) + (op & 255) * 4, addr)
+
+    def test_lookup_rejects_changed_selector_and_both_remainder_literals(self):
+        import build
+        from c_prefix import PrefixError
+        src = build.ROOT / 'src/board_redraw_lock_26faa.c'
+        with tempfile.TemporaryDirectory() as td:
+            out = Path(td) / 'lookup.o'
+            for pc in (0x272cc, 0x272d8):
+                rom = bytearray(build.fn.ROM)
+                rom[pc + 3] ^= 1
+                with self.subTest(pc=hex(pc)), self.assertRaisesRegex(PrefixError, 'differs from ROM'):
+                    self.compile_lookup(src, out, bytes(rom))
+                self.assertFalse(out.exists())
+            changed = Path(td) / 'changed.c'
+            original = src.read_text()
+            self.assertEqual(original.count('i = f->w6;'), 1)
+            changed.write_text(original.replace('i = f->w6;', 'i = f->w8;'))
+            with self.assertRaisesRegex(PrefixError, 'differs from ROM'):
+                self.compile_lookup(changed, out, build.fn.ROM)
+            self.assertFalse(out.with_suffix('.prefix.json').exists())
+
     def test_exact_wrapper_pool_and_callee_identity(self):
         import build
         from elftools.elf.elffile import ELFFile

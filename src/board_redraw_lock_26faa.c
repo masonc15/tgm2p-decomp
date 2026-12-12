@@ -1,6 +1,7 @@
 /* rom: 0x26f64 len: 0x8c func: f_26f64 context-rom: 0x26f64 flags: -macsave=1 -optimize=1 -speed */
 /* Retain both redraw wrappers and their shared literal pool [26f64,26ff0).
- * Following bodies preserve genuine local-call and literal context.
+ * Also retain the animation lookup [2722c,27310) with both remainder literals.
+ * The intervening redraw routine is compiler context only.
  * The first wrapper uses a signed 16-bit byte offset into the bank column.
  * The lock wrapper converts three full-width incoming arguments to shorts.
  * Evidence: docs/research/2026-10-13-redraw-current-match.md.
@@ -126,6 +127,7 @@ void f_26faa(long i, long cur, long k, long flag)
     } else f_26ff0(i, cur, k);
 }
 
+/* Context only. Keep the record and tile destination addressable. */
 void f_26ff0(short i, short cur, short k)
 {
     struct field *f = REC(i);
@@ -134,18 +136,20 @@ void f_26ff0(short i, short cur, short k)
     short row, remain;
     char *data;
     long xx, yy, sx, sy, px, py, ix, dx;
-    unsigned long *dest;
+    long *dest;
+    long **dest_ptr = &dest;
+    struct rec104 **record_ptr = &l;
     remain = 0;
     if (f->a24[cur] == -1) return;
     l = (struct rec104 *)((char *)g_60ad228 + (short)(f->a24[cur] * 104));
-    l->w86 = 1;
-    sx = (-l->l24[k] - 16) >> 4;
-    sy = (-l->l32[k] - 16) >> 4;
-    px = (short)(((-l->l24[k] - 16) >> 4) + (-l->l76 >> 4));
-    py = ((-l->l40[k] - 16) >> 4) + (-l->l80 >> 4);
+    (*record_ptr)->w86 = 1;
+    sx = (-(*record_ptr)->l24[k] - 16) >> 4;
+    sy = (-(*record_ptr)->l32[k] - 16) >> 4;
     row = 0;
+    px = (short)(((-(*record_ptr)->l24[k] - 16) >> 4) + (-(*record_ptr)->l76 >> 4));
+    py = ((-(*record_ptr)->l40[k] - 16) >> 4) + (-(*record_ptr)->l80 >> 4);
     for (yy = 0; yy < 32; yy++, py++) {
-        dest = l->l4[k] + ((sy + yy) & 31);
+        dest = (*record_ptr)->l4[k] + ((sy + yy) & 31);
         ae = f_2722c(i, py, &row, &remain);
         if (ae->a->flags & 0x100000) {
             data = (char *)(ae->a + 1) + row * ae->a->w4 * 4;
@@ -154,7 +158,7 @@ void f_26ff0(short i, short cur, short k)
             do {
                 long cx = dx % ae->a->w4;
                 if (cx < 0) cx += ae->a->w4;
-                *(unsigned long *)((long)dest + ((ix & 15) << 7)) = ((unsigned long *)data)[cx];
+                (*dest_ptr)[(ix & 15) * 32] = ((unsigned long *)data)[cx];
                 xx++; ix++; dx++;
             } while (xx < 16);
         } else {
@@ -164,48 +168,51 @@ void f_26ff0(short i, short cur, short k)
             do {
                 long cx = dx % ae->a->w4;
                 if (cx < 0) cx += ae->a->w4;
-                *(unsigned long *)((long)dest + ((ix & 15) << 7)) = ((unsigned short *)data)[cx] | ae->a->flags;
+                (*dest_ptr)[(ix & 15) * 32] = ((unsigned short *)data)[cx] | ae->a->flags;
                 xx++; ix++; dx++;
             } while (xx < 16);
         }
     }
-    l->w56[k] %= 16;
-    l->w60[k] %= 16;
+    (*record_ptr)->w56[k] %= 16;
+    (*record_ptr)->w60[k] %= 16;
 }
 
+/* Find the strip entry for y, wrapping negative rows as needed. */
 struct animent *f_2722c(short i, short y, short *row, short *remain)
 {
     struct field *f = REC(i);
     struct rec104 *l;
     struct animent *ae, *first;
     unsigned short id;
-    id = f->a24[(unsigned short)f->w6];
+    i = f->w6;
+    id = f->a24[(unsigned short)i];
+    /* The compiler zero-extends this ID before the signed test. */
     if ((long)id < 0) return 0;
     l = (struct rec104 *)((char *)g_60ad228 + (short)(id * 104));
     ae = l->ae;
     first = ae;
-    if (ae->a) {
-        *row = y;
-        while (*row < 0) {
-            if (l->l96) {
-                *row += l->l100;
-                ae = (struct animent *)l->l96;
-                first = ae;
-            } else *row += l->l20;
-        }
+    if (!ae->a) return ae;
+
+    *row = y;
+    while (*row < 0) {
+        if (l->l96) {
+            *row += l->l100;
+            ae = (struct animent *)l->l96;
+            first = ae;
+        } else *row += l->l20;
+    }
 next_entry:
-        if (ae->a->w6 * ae->n > *row) {
-            *remain = ae->a->w6 - *row - 1;
-            *row %= ae->a->w6;
-        } else {
-            *row -= ae->a->w6 * (short)ae->n;
-            ae++;
-            if (!ae->a) {
-                if (l->l96) ae = (struct animent *)l->l96;
-                else ae = first;
-            }
-            goto next_entry;
+    if (ae->a->w6 * ae->n > *row) {
+        *remain = ae->a->w6 - *row - 1;
+        *row %= ae->a->w6;
+    } else {
+        *row -= ae->a->w6 * (short)ae->n;
+        ae++;
+        if (!ae->a) {
+            if (l->l96) ae = (struct animent *)l->l96;
+            else ae = first;
         }
+        goto next_entry;
     }
     return ae;
 }

@@ -183,6 +183,7 @@
 0x02657c asm
 0x026f64 c-range src/board_redraw_lock_26faa.c
 0x026ff0 asm
+0x02722c c-range src/board_redraw_lock_26faa.c
 0x027310 c-range src/board_tile_callback_27310.c
 0x02733a c-range src/board_queue_2733a.c
 0x0274c0 asm
