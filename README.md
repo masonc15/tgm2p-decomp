@@ -119,7 +119,6 @@ These are historical drafts in `tools/shc_probe/cases/wip/`, not a current cover
 - **The task dispatch file at `0x23f08` (99.7%, `task_23f08.c`).** 22 of 23 functions are byte-exact; `f_2452e` swaps which of two registers receives a load. The empty handlers now in `stubs_23f08.c` belong to this file and must be defined before their uses (an `extern` function's address gets hoisted out of loops, a same-file one doesn't), so the finished case replaces that stub file. `objfile_248a8.c`, the file after it, is at 98.7%: only `f_251cc` (61%) is off, a pure register rotation that about 1,500 variants didn't move. `rankcode_238fc.c` is a draft of the ranking-code generator at `0x238fc`.
 - **`0x27e70` (`fixmul_27e70.c`).** Two setters match; the two big functions use the same inline-asm 16.16 multiply as `0xef04`, which the build now supports, so what's left is drafting them.
 - **The record save/load and the piece/playfield draw at `0x15f10` (`draw_15f10.c`).** The checksum and dirty setter are now retained in `src/save_checksum_131e8.c`; writer and reader still differ in register allocation. One of four draw functions matches.
-- **The palette and graphics code at `0x29bf8`–`0x2afc0` (`palette_29bf8.c`, `gfx_2a0d4.c`, `gfx_2ac4c.c`).** In `0x29bf8`, 13 of 15 functions match; `f_29cc6` (225/227) and `f_29f94` (118/124) resisted several thousand variants. In `0x2a0d4` the four small functions match only after a draft of `f_2a576`, which is itself far off.
 - **The HUD unit at `0x101b8` (`hud_101b8.c`).** One 0x1360-byte unit of 16 functions sharing a pool; about half have exact code, but `f_103d0` (72%) throws off the three after it, and `f_10de6`, `f_11336` and `f_11424` aren't written yet.
 - **The board file at `0x255dc` (97.9%, `board_255dc.c`).** 13 of 15 functions match; `f_259ea` has 19 temp-register swaps and `f_26264` needs a dead load in the ROM's `mov #24,rN; add rB,rN; mov.w @rN,rN` form, which only a `volatile` read produces here, and that breaks the scheduling around it.
 - **The rest of `0x120c0`–`0x131e8` (99.0%, `f_120c0_full.c`).** `f_12ad4` swaps the registers of `y` and `rank` in one unrolled loop (about 250 variants failed) and `f_12fa8` has a two-instruction prologue swap. Using this unit as a predecessor didn't change the `0x131e8` save/load functions.
@@ -275,7 +274,6 @@ Other verified spans use the unchanged range checks:
 | `src/vm_empty_f292.c` | `0xf4c6`–`0xf5cc` | 262 | `0xf200` |
 | `src/item_8164.c` | `0x8164`–`0x81cc` | 104 | `0x7fa0` |
 | `src/gfx_2ab56.c` | `0x2ab56`–`0x2ac4c` | 246 | `0x2a0d4` |
-| `src/gfxblend_2af5e.c` | `0x2af5e`–`0x2afc0` | 98 | `0x2ac4c` |
 | `src/board_setters_2774a.c` | `0x276e8`–`0x27862` | 378 | `0x276e8` |
 | `src/savestats_211a2.c` | `0x211a2`–`0x21206` | 100 | `0x21170` |
 | `src/hud_ranges_f958.c` | `0x103d0`–`0x1050e` | 318 | `0xf958` |
@@ -352,13 +350,14 @@ three use only internal literals. Nearby unmatched register/pool bytes remain
 assembly. A compile test explicitly rejects the contaminated `0x105ba` pool
 range. Context functions are neither exported nor counted.
 
-The palette task setter at `0x2af5e` adds 98 bytes with its genuine blend
-predecessor compiled as excluded context. Seven board setters at `0x2774a`
-add 134 bytes with genuine callback, toggle and cache bodies supplying context.
-The setters authenticate 14 external literals; the excluded cache helper starts
-two bytes early and remains unmatched. Both ranges pass the default verifier
-and export only their eight retained functions. No indirect-transfer capability
-or runtime-exception change is involved.
+The [palette blend](docs/research/2026-12-12-palette-blend-match.md) and task setter link together
+as an 884-byte C object starting at 0x2ac4c. The original setter-only
+case remains a test fixture.
+
+Seven board setters at 0x2774a add 134 bytes with genuine callback,
+toggle and cache bodies supplying context. The tests authenticate 14
+external literals. The excluded cache helper starts two bytes early
+and remains unmatched.
 
 The EEPROM statistics reset and counter at `0x211a2` add 100 bytes using
 complete genuine checksum, writer, reader and status context. Computing each

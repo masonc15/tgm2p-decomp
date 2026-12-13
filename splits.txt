@@ -173,8 +173,7 @@
 0x028334 c    src/board_28334.c
 0x029bf8 c-prefix src/palette_29bf8.c
 0x02a0d4 c-range src/gfx_2ab56.c
-0x02ac4c asm
-0x02af5e c-range src/gfxblend_2af5e.c
+0x02ac4c c    src/gfxblend_2ac4c.c
 0x02afc0 c    src/f_2afc0.c
 0x02b430 c    src/frt.c
 0x02b4e8 c    src/frame_2b4e8.c

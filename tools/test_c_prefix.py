@@ -444,8 +444,39 @@ class PrefixCompileTests(unittest.TestCase):
         self.assertEqual(manifest['literal_dependencies'], [])
         self.assertEqual(manifest.get('tail_proofs', []), [])
 
+    def test_complete_palette_blend_and_task_setter(self):
+        names, proof = self.run_case('gfxblend_2ac4c.c', 0x2ac4c, 0x2afc0)
+        self.assertEqual(proof['functions'], ['_f_2ac4c', '_f_2af5e'])
+        self.assertTrue(set(proof['functions']).issubset(names))
+        self.assertEqual(proof['kept_bytes'], 884)
+        self.assertEqual(proof['context_bytes'], 884)
+        self.assertEqual(proof['context_sha256'],
+                         'e170af49459860770d200df9d69a71f6e484a98ce3a93c3fd21b2c9d8241fc45')
+        self.assertEqual(proof['literal_dependencies'], [])
+        self.assertFalse(proof.get('tail_proofs'))
+        names, proof = self.run_case('gfxblend_2ac4c.c', 0x2af5e, 0x2afc0, context_start=0x2ac4c)
+        self.assertEqual(proof['functions'], ['_f_2af5e'])
+        self.assertIn('_f_2af5e', names)
+        self.assertNotIn('_f_2ac4c', names)
+        self.assertEqual(proof['kept_bytes'], 98)
+        self.assertEqual(proof['literal_dependencies'], [])
+
+    def test_palette_blend_rejects_allocation_channel_base_and_stride_changes(self):
+        for old, new, address in [
+                ('register long b', 'long b', '0x2ac94'),
+                ('register unsigned char n =', 'unsigned char n =', '0x2ac94'),
+                ('0xfc000000', '0xf8000000', '0x2ad52'),
+                ('0xfc0000;', '0xf80000;', '0x2ad52'),
+                ('0xfc00;', '0xf800;', '0x2ad90'),
+                ('0x24040000', '0x24040040', '0x2afb3'),
+                ('s1 += 16;', 's1 += 15;', '0x2af37'),
+                ('s2 += 16;', 's2 += 15;', '0x2af45')]:
+            with self.subTest(old=old), self.assertRaisesRegex(
+                    PrefixError, 'differs from ROM at ' + address):
+                self.run_case('gfxblend_2ac4c.c', 0x2ac4c, 0x2afc0, mutation=(old, new))
+
     def test_gfx_blend_task_setter_retains_only_real_callback(self):
-        names, manifest = self.run_case('gfxblend_2af5e.c', 0x2af5e, 0x2afc0,
+        names, manifest = self.run_case('fixtures/gfxblend_2af5e.c', 0x2af5e, 0x2afc0,
                                         context_start=0x2ac4c)
         self.assertEqual(manifest['functions'], ['_f_2af5e'])
         self.assertIn('_f_2af5e', names)
@@ -455,7 +486,7 @@ class PrefixCompileTests(unittest.TestCase):
         self.assertEqual(manifest['literal_dependencies'], [])
         self.assertEqual(manifest.get('tail_proofs', []), [])
         with self.assertRaisesRegex(PrefixError, 'differs from ROM'):
-            self.run_case('gfxblend_2af5e.c', 0x2ac4c, 0x2afc0,
+            self.run_case('fixtures/gfxblend_2af5e.c', 0x2ac4c, 0x2afc0,
                           context_start=0x2ac4c)
 
     def test_board_setters_use_genuine_toggle_pool_context(self):
