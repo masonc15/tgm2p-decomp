@@ -205,7 +205,7 @@ class PrefixCompileTests(unittest.TestCase):
     def run_case(self, filename, start, end, mutation=None, context_start=None,
                  literal_tail_calls=False, canonical_functions=None, leaf_argument_tails=False,
                  function_code_range=False, genuine_rodata=False, boot_rom_tails=False,
-                 shared_pool=None):
+                 shared_pool=None, field_flag_tails=False):
         import build
         from elftools.elf.elffile import ELFFile
         with tempfile.TemporaryDirectory() as td:
@@ -226,6 +226,7 @@ class PrefixCompileTests(unittest.TestCase):
                            **(dict(genuine_rodata=build.c_genuine_rodata(src)) if genuine_rodata else {}),
                            **(dict(boot_functions=build.reviewed_boot_functions()) if boot_rom_tails else {}),
                            **(dict(leaf_argument_tails=True) if leaf_argument_tails else {}),
+                           **(dict(field_flag_tails=True) if field_flag_tails else {}),
                            **(dict(literal_tail_calls=True,
                                    canonical_functions=(build.reviewed_tail_functions() if canonical_functions is None
                                                         else canonical_functions))
@@ -400,6 +401,30 @@ class PrefixCompileTests(unittest.TestCase):
                 'shuffle_225e4.c', 0x225e4, 0x225fa,
                 ('\tx = g_6035670;', '\tx = *(const struct s76 *)&g_6035618;'),
                 context_start=0x21d94, function_code_range=True)
+
+    def test_weighted_item_unit_includes_both_callbacks(self):
+        names, manifest = self.run_case('item_8164.c', 0x7fa0, 0x81cc,
+                                        literal_tail_calls=True, field_flag_tails=True)
+        self.assertEqual(manifest['functions'], ['_f_7fa0', '_f_8156', '_f_8164'])
+        self.assertTrue(set(manifest['functions']).issubset(names))
+        self.assertNotIn('_f_81cc', names)
+        self.assertEqual(manifest['kept_bytes'], 556)
+        self.assertEqual(manifest['context_bytes'], 556)
+        self.assertEqual(manifest['context_sha256'],
+                         'c640bca694c4983b1515bc92910c00c7df5dc8afd12e7afb60b6b71ff3e98b10')
+        self.assertEqual([(t['proof_kind'], t['target_rom']) for t in manifest['tail_proofs']],
+                         [('field_flag_tail', 0x21d94)])
+
+    def test_weighted_item_rejects_threshold_draw_or_pool_mutation(self):
+        for old, new, addr in [
+                ('pick = 50;', 'pick = 49;', '0x80dd'),
+                ('acc >= pick', 'acc > pick', '0x810d'),
+                ('f_2beca(4750)', 'f_2beca(4749)', '0x8199'),
+                ('0xfffdbfff', '0xfffdbffe', '0x81c3')]:
+            with self.subTest(addr=addr):
+                with self.assertRaisesRegex(PrefixError, 'differs from ROM at ' + addr):
+                    self.run_case('item_8164.c', 0x7fa0, 0x81cc, mutation=(old, new),
+                                  literal_tail_calls=True, field_flag_tails=True)
 
     def test_item_callback_middle_range_uses_genuine_context(self):
         names, manifest = self.run_case('item_8164.c', 0x8164, 0x81cc, context_start=0x7fa0)

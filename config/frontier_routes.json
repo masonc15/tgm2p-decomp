@@ -139,12 +139,15 @@
     },
     {
       "address": "0x7fa0",
-      "state": "parked-until-new-lifetime-evidence",
+      "state": "accepted",
       "class": "weighted-selection-register-allocation",
-      "evidence": "research/2026-10-10-item-selection-semantics/REPORT.md",
-      "observation": "Archived ordinary438byte producer still370rawdiff.379controlled boundary/wrap states agree:377returns,two bounded step limits. Counter/subtraction and comparison negative models reject; no semantic source correction justified. Following118bytes exact.",
+      "evidence": "docs/research/2026-12-12-weighted-item-match.md",
+      "observation": "The byte-sized callback parameter and shared scratch pointer recover all 438 bytes. Both callbacks retain their positions in the 556-byte item unit.",
       "do_not_repeat": "Prior15plus20 real-source controls and historical artificial dead writes/address-taking hints. Do not repeat finite semantic audit or equate step-limit agreement with game reachability/infinite-loop proof.",
-      "next_question": "Which new genuine source lifetime/context explains original persistent field/scratch/shift-base homes while preserving following owners? Require a measurable compiler prediction before source variants."
+      "next_question": "Keep the unsigned draw, cumulative comparison and two following callbacks exact.",
+      "supporting_evidence": [
+        "research/2026-10-10-item-selection-semantics/REPORT.md"
+      ]
     },
     {
       "address": "0x1050e",
