@@ -350,6 +350,11 @@ three use only internal literals. Nearby unmatched register/pool bytes remain
 assembly. A compile test explicitly rejects the contaminated `0x105ba` pool
 range. Context functions are neither exported nor counted.
 
+The [board cache update](docs/research/2026-12-13-board-cache.md) at 0x27862 reads
+the same VM register twice, stores the two halves and calls the redraw
+wrapper with the lock set. The final 94 bytes of its 2,396-byte C context
+include the backward call to 0x26f64.
+
 The [board tile writer](docs/research/2026-12-13-board-tile-writer.md) at 0x274c0
 adds 478 bytes. The queue and its writer match the first 910 bytes of
 the unit. The dispatcher and pool keep their separate 74-byte proof.

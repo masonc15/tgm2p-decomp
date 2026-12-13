@@ -593,6 +593,35 @@ class PrefixCompileTests(unittest.TestCase):
                     dict(pc=0x275cc, target=0x276e0, size=4, value='060305c0')])
                 self.assertFalse(proof.get('tail_proofs'))
 
+    def test_board_cache_uses_local_redraw_call(self):
+        names, proof = self.run_case('board_cache_27862.c', 0x27862, 0x278c0,
+                                     context_start=0x26f64)
+        self.assertEqual(proof['functions'], ['_f_27862'])
+        self.assertIn('_f_27862', names)
+        for other in ('_f_26f64', '_f_26ff0', '_f_2769e', '_f_277d0'):
+            self.assertNotIn(other, names)
+        self.assertEqual(proof['kept_bytes'], 94)
+        self.assertEqual(proof['context_bytes'], 2396)
+        self.assertEqual(proof['context_sha256'],
+                         '9299ef89a4321e2eb351ce14d71f50b38972c319c7902e3b55097a76cd81b2ab')
+        self.assertEqual(proof['prefix_sha256'],
+                         '79aea5f25700043345dca4f69c4d93422de718224ea48dc5b929b3527115a4ac')
+        self.assertEqual(proof['literal_dependencies'], [])
+        self.assertFalse(proof.get('tail_proofs'))
+
+    def test_board_cache_rejects_changed_register_lock_or_mode(self):
+        for old, new, address in [
+                ('pad0[0x52]', 'pad0[0x50]', '0x27863'),
+                ('g_60b13b2 = g_606005c->regs[idx]',
+                 'g_60b13b2 = g_606005c->regs[idx+1]', '0x2787c'),
+                ('g_60b13ae = 1;\n    f_26f64', 'g_60b13ae = 2;\n    f_26f64', '0x27887'),
+                ('f_26f64(player, 0)', 'f_26f64(player, 1)', '0x2788a'),
+                ('g_60b13ae = 0;\n}\n', 'g_60b13ae = 2;\n}\n', '0x278a3')]:
+            with self.subTest(old=old), self.assertRaisesRegex(
+                    PrefixError, 'differs from ROM at ' + address):
+                self.run_case('board_cache_27862.c', 0x27862, 0x278c0, mutation=(old, new),
+                              context_start=0x26f64)
+
     def test_board_tile_writer_rejects_decode_bounds_and_stride_changes(self):
         for old, new, address in [
                 ('y = ((raw = it->y) & 0x200)', 'raw = it->y;\n        y = (raw & 0x200)', '0x27592'),

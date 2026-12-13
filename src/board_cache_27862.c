@@ -1,0 +1,397 @@
+/* rom: 0x27862 len: 0x5e func: f_27862 context-rom: 0x26f64 flags: -macsave=1 -optimize=1 -speed */
+ /* The redraw wrappers, animation lookup, queue, tiles and setters place
+  * the local call at 0x2789c. Only the final cache update is kept here.
+  * See docs/research/2026-12-13-board-cache.md.
+  */
+ struct field {
+	short w0;
+	short w2;
+	short w4;
+	short w6;
+	short w8;
+	short w10;
+	short w12;
+	short w14;
+	short w16;
+	char pad18[2];
+	long l20;
+	short a24[11];
+	char pad46[2];
+	void (*cb48)();
+	void (*cb52)();
+	short a56[4];
+	long l64;
+	long l68;
+	short w72;
+	char pad74[2];
+	long l76;
+	long x80[224];
+	long x976[224];
+	char pad1872[0xe50 - 1872];
+};
+struct anim {
+	long flags;
+	short w4;
+	short w6;
+};
+struct animent {
+	struct anim *a;
+	long n;
+};
+struct rec104 {
+	short w0;
+	char pad2[2];
+	long *l4[2];
+	short w12[2];
+	struct animent *ae;
+	long l20;
+	long l24[2];
+	long l32[2];
+	long l40[2];
+	short w48[2];
+	short w52[2];
+	short w56[2];
+	short w60[2];
+	short w64[2];
+	short w68;
+	short w70[2];
+	short w74;
+	long l76;
+	long l80;
+	short w84;
+	short w86;
+	short w88;
+	short w90[2];
+	char pad94[2];
+	long l96;
+	long l100;
+};
+struct board_tile;
+struct cell {
+	void (*fn)(long, unsigned long, struct board_tile *, long, long);
+	long a4, a8, a12, a16, a20;
+};
+struct qent {
+	long fn;
+	long pad[3];
+};
+extern struct field g_60ad6a0[4];
+extern long f_f928(int);
+struct vm {
+    char pad0[0x52];
+    short player;
+    char pad54[0x80 - 0x54];
+    long regs[32];
+};
+extern struct vm *g_606005c;
+extern short g_60b13b0, g_60b13b2, g_60b13ae;
+struct tsk {
+	char pad0[8];
+	short w8;
+	char pad10[6];
+	short w16;
+};
+#define REC(i) ((struct field *)((char *)g_60ad6a0 + (short)((i) * (short)sizeof(struct field))))
+extern struct rec104 g_60ad228[11];
+/* Bank column: rec104 base 0x060ad228 + w84 offset 0x54. */
+extern char g_60ad27c[];
+extern struct cell g_60b0fe0[2][20];
+extern short g_60b13a4;
+extern short g_60b13a0[2];
+extern unsigned short g_6060000;
+extern unsigned short g_606434c;
+extern struct qent g_6064350[];
+short f_26098(void);
+
+struct animent *f_2722c(short, short, short *, short *);
+void f_26ff0(short, short, short);
+void f_26f64(short, int);
+void f_26faa(long, long, long, long);
+
+void f_26f64(short i, int unused_mode)
+{
+    register short cur = g_60ad6a0[i].w6;
+    short id = g_60ad6a0[i].a24[cur];
+    if (id >= 0) {
+        register long offset = (short)(id * (short)sizeof(struct rec104));
+        f_26ff0(i, cur, *(short *)&g_60ad27c[offset]);
+    }
+}
+
+void f_26faa(long i, long cur, long k, long flag)
+{
+    if (flag) {
+        g_60b13ae = 1;
+        f_26ff0(i, cur, k);
+        g_60b13ae = 0;
+    } else f_26ff0(i, cur, k);
+}
+
+/* Context only. Keep the record and tile destination addressable. */
+void f_26ff0(short i, short cur, short k)
+{
+    struct field *f = REC(i);
+    struct rec104 *l;
+    struct animent *ae;
+    short row, remain;
+    char *data;
+    long xx, yy, sx, sy, px, py, ix, dx;
+    long *dest;
+    long **dest_ptr = &dest;
+    struct rec104 **record_ptr = &l;
+    remain = 0;
+    if (f->a24[cur] == -1) return;
+    l = (struct rec104 *)((char *)g_60ad228 + (short)(f->a24[cur] * 104));
+    (*record_ptr)->w86 = 1;
+    sx = (-(*record_ptr)->l24[k] - 16) >> 4;
+    sy = (-(*record_ptr)->l32[k] - 16) >> 4;
+    row = 0;
+    px = (short)(((-(*record_ptr)->l24[k] - 16) >> 4) + (-(*record_ptr)->l76 >> 4));
+    py = ((-(*record_ptr)->l40[k] - 16) >> 4) + (-(*record_ptr)->l80 >> 4);
+    for (yy = 0; yy < 32; yy++, py++) {
+        dest = (*record_ptr)->l4[k] + ((sy + yy) & 31);
+        ae = f_2722c(i, py, &row, &remain);
+        if (ae->a->flags & 0x100000) {
+            data = (char *)(ae->a + 1) + row * ae->a->w4 * 4;
+            dx = px;
+            xx = 0; ix = sx;
+            do {
+                long cx = dx % ae->a->w4;
+                if (cx < 0) cx += ae->a->w4;
+                (*dest_ptr)[(ix & 15) * 32] = ((unsigned long *)data)[cx];
+                xx++; ix++; dx++;
+            } while (xx < 16);
+        } else {
+            data = (char *)(ae->a + 1) + row * ae->a->w4 * 2;
+            dx = px;
+            xx = 0; ix = sx;
+            do {
+                long cx = dx % ae->a->w4;
+                if (cx < 0) cx += ae->a->w4;
+                (*dest_ptr)[(ix & 15) * 32] = ((unsigned short *)data)[cx] | ae->a->flags;
+                xx++; ix++; dx++;
+            } while (xx < 16);
+        }
+    }
+    (*record_ptr)->w56[k] %= 16;
+    (*record_ptr)->w60[k] %= 16;
+}
+
+/* Find the strip entry for y, wrapping negative rows as needed. */
+struct animent *f_2722c(short i, short y, short *row, short *remain)
+{
+    struct field *f = REC(i);
+    struct rec104 *l;
+    struct animent *ae, *first;
+    unsigned short id;
+    i = f->w6;
+    id = f->a24[(unsigned short)i];
+    /* The compiler zero-extends this ID before the signed test. */
+    if ((long)id < 0) return 0;
+    l = (struct rec104 *)((char *)g_60ad228 + (short)(id * 104));
+    ae = l->ae;
+    first = ae;
+    if (!ae->a) return ae;
+
+    *row = y;
+    while (*row < 0) {
+        if (l->l96) {
+            *row += l->l100;
+            ae = (struct animent *)l->l96;
+            first = ae;
+        } else *row += l->l20;
+    }
+next_entry:
+    if (ae->a->w6 * ae->n > *row) {
+        *remain = ae->a->w6 - *row - 1;
+        *row %= ae->a->w6;
+    } else {
+        *row -= ae->a->w6 * (short)ae->n;
+        ae++;
+        if (!ae->a) {
+            if (l->l96) ae = (struct animent *)l->l96;
+            else ae = first;
+        }
+        goto next_entry;
+    }
+    return ae;
+}
+
+struct board_tile {
+    short x, y;
+    unsigned char height, pad5, width, pad7, palette, attr;
+    unsigned short tile;
+};
+void f_274c0(short, long, short, struct board_tile *, long, long);
+void f_27310(long, unsigned long, struct board_tile *, long, long);
+
+void f_27310(long i, unsigned long packed, struct board_tile *p, long a, long b)
+{
+    f_274c0((short)i, (short)(packed >> 16), (short)packed, p, a, b);
+}
+
+void f_2733a(short i, long p, long a, long b)
+{
+    struct field *f = &g_60ad6a0[i];
+    register short k;
+    struct rec104 *record;
+    long cur;
+    short zero;
+
+    if (f->a24[f->w6] < 0)
+        return;
+    cur = f->w6;
+    record = &g_60ad228[f->a24[(short)cur]];
+    k = record->w84;
+    f_274c0(i, cur, k, (struct board_tile *)p, a, b);
+    zero = (k == 0);
+    g_60b0fe0[g_60b13a4][g_60b13a0[g_60b13a4]].fn = f_27310;
+    g_60b0fe0[g_60b13a4][g_60b13a0[g_60b13a4]].a4 = i;
+    g_60b0fe0[g_60b13a4][g_60b13a0[g_60b13a4]].a8 = ((unsigned long)f->w6 << 16) | zero;
+    g_60b0fe0[g_60b13a4][g_60b13a0[g_60b13a4]].a12 = p;
+    g_60b0fe0[g_60b13a4][g_60b13a0[g_60b13a4]].a16 = a;
+    g_60b0fe0[g_60b13a4][g_60b13a0[g_60b13a4]].a20 = b;
+    g_60b13a0[g_60b13a4]++;
+}
+
+void f_274c0(short i, long pos, short k, struct board_tile *p, long a, long b)
+{
+    struct rec104 *rec;
+    long *dest;
+    short count, xx, yy, x, y;
+    long raw;
+    struct board_tile *it;
+    int n;
+    long clip;
+    unsigned long tile;
+
+    if (g_60ad6a0[i].a24[(short)pos] < 0)
+        return;
+    rec = &g_60ad228[g_60ad6a0[i].a24[(short)pos]];
+    it = p;
+    count = (unsigned short)it->y >> 10;
+    a -= rec->l76;
+    b -= rec->l80;
+    a /= 16;
+    b /= 16;
+    dest = rec->l4[k];
+
+    /* Decode the signed ten-bit coordinates before dividing by 16. */
+    for (n = 0; n < count; n++, it++) {
+        x = ((raw = it->x) & 0x200) ? raw | 0xfc00 : raw & 0x3ff;
+        y = ((raw = it->y) & 0x200) ? raw | 0xfc00 : raw & 0x3ff;
+        x /= 16;
+        y /= 16;
+        tile = ((unsigned long)(it->attr & 15) << 16) | it->tile;
+        /* Both limits are inclusive. The tile number advances even
+         * when clipping prevents a write to the wrapping buffer. */
+        for (yy = 0; yy <= (it->height & 15); yy++) {
+            for (xx = 0; xx <= (it->width & 15); xx++) {
+                /* SHC hoists the row sum while keeping the masked index here. */
+                short px = (short)a + yy + x;
+                short py = (short)b + xx + y;
+                if (px >= (clip = rec->l24[k] >> 4) && px < clip + 16) {
+                    long *at = dest + ((px & 15) << 5) + (py & 31);
+                    *at = ((unsigned long)it->palette << 24) | tile;
+                }
+                tile++;
+            }
+        }
+    }
+}
+
+void f_2769e(short i)
+{
+    struct field *f = &g_60ad6a0[i];
+    if (f->cb48) {
+        f->cb48(f);
+        f->cb48 = 0;
+    } else if (f->cb52) {
+        f->cb52(f);
+    }
+}
+
+void f_276e8(short i, register int a, short b)
+{
+	a = (short)a;
+	if (a == 0)
+		g_60ad6a0[i].cb48 = 0;
+	else
+		g_60ad6a0[i].cb48 = (void (*)())f_f928(a);
+	{
+		int second = b;
+		if (second == 0)
+			g_60ad6a0[i].cb52 = 0;
+		else
+			g_60ad6a0[i].cb52 = (void (*)())f_f928(second);
+	}
+}
+
+void f_2774a(short i, short v)
+{
+	g_60ad6a0[i].w2 = v;
+}
+
+void f_2775c(short i, short v)
+{
+	g_60ad6a0[i].w10 = v;
+}
+
+void f_2776e(short i, short v)
+{
+	g_60ad6a0[i].w6 = v;
+}
+
+void f_27780(short i, short v)
+{
+	g_60ad6a0[i].w4 = v;
+}
+
+void f_27792(short i, short k, short v)
+{
+	g_60ad6a0[i].a56[k] = v;
+}
+
+void f_277ac(short i, short v)
+{
+	g_60ad6a0[i].w14 = v;
+}
+
+void f_277be(short i, short v)
+{
+	g_60ad6a0[i].w12 = v;
+}
+
+void f_277d0(struct tsk *t)
+{
+	short id;
+
+	t->w16 = (t->w16 + 1) & 1;
+	if (t->w16) {
+		if (!t->w8) {
+			t->w8 = f_26098();
+			return;
+		}
+		id = t->w8;
+		g_60ad228[id].w0 = 0;
+		t->w8 = f_26098();
+		return;
+	}
+	if (t->w8) {
+		id = t->w8;
+		g_60ad228[id].w0 = 0;
+		t->w8 = 0;
+	}
+}
+
+void f_27862(int idx)
+{
+    short player;
+
+    player = g_606005c->player;
+    g_60b13b0 = g_606005c->regs[idx] >> 16;
+    g_60b13b2 = g_606005c->regs[idx];
+    g_60b13ae = 1;
+    f_26f64(player, 0);
+    g_60b13ae = 0;
+}
