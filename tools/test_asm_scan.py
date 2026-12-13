@@ -56,7 +56,12 @@ class CalibrationTests(unittest.TestCase):
         self.assertEqual(c["false_negative"], 0, c["false_negative_functions"])
 
     def test_boot_block_is_flagged(self):
-        boot = next(r for r in self.report["ranges"] if r["start"] == "0x000400")
+        self.assertNotIn("0x000400", {r["start"] for r in self.report["ranges"]})
+        boot = next(r for r in self.report["freestanding"] if r["start"] == "0x000400")
+        self.assertEqual(boot["bytes"], 896)
+        import asm_scan
+        self.assertEqual(asm_scan.c_entries()[0x780], "_f_780")
+        self.assertGreaterEqual(self.report["controls"]["negatives"], 711)
         main = next(f for f in boot["functions_detail"] if f["entry"] == "0x00400")
         self.assertEqual(main["verdict"], "hand-written")
         self.assertIn("system-op", main["strong"])

@@ -318,6 +318,17 @@ def c_flags(src: Path) -> list:
     return m[1].split() if m else []
 
 
+def freestanding(flags):
+    return bool(flags and flags[0].startswith('--sh2cc='))
+
+
+def c_command(src, obj, flags):
+    if freestanding(flags):
+        return [sys.executable, '-I', '-B', str(ROOT / 'tools/sh2cc_driver.py'),
+                str(src), str(obj), *flags]
+    return [str(SHCC), SHC_VERSION, str(obj), str(src), *flags]
+
+
 def c_guarded_switches(src: Path) -> bool:
     header = src.read_text().split('\n', 1)[0]
     if 'guarded-switches:' not in header:
@@ -448,8 +459,9 @@ def build() -> Path:
                                if c_boot_rom_tails(src) else None,
                                canonical_functions=reviewed_tail_functions()
                                if c_literal_tail_calls(src) else None)
-            elif not o.exists() or o.stat().st_mtime < src.stat().st_mtime:
-                subprocess.run([str(SHCC), SHC_VERSION, str(o), str(src), *c_flags(src)], check=True)
+            elif freestanding(c_flags(src)) or not o.exists() or o.stat().st_mtime < src.stat().st_mtime:
+                # Recheck the complete freestanding compiler pin on every build.
+                subprocess.run(c_command(src, o, c_flags(src)), check=True)
             objs.append((start, o))
     for s in sorted(ASM.glob("*.s")):
         a = int(s.stem, 16)
@@ -475,7 +487,17 @@ def build() -> Path:
         at = vma + hi - lo
         ld += [f'\t\tASSERT(ABSOLUTE(.) == 0x{at:08x}, "{name} does not end at 0x{hi:06x}");', "\t}"]
     ld += ["\t/DISCARD/ : { *(.comment) }", "}"]
-    ld += [f"_{name} = 0x{addr:08x};" for name, addr in sorted(syms.items())]
+    # Keep real definitions for calls from other files, including the
+    # ROM-to-RAM entry. Assigning them as absolute symbols would mask their
+    # ownership in the ELF. Pin their exact addresses at link time instead.
+    nm = subprocess.run(["sh-elf-nm", "-g", "--defined-only", *(str(o) for _, o in objs)],
+                        capture_output=True, text=True, check=True)
+    definitions = set(re.findall(r"^[0-9a-fA-F]+ T (\S+)$", nm.stdout, re.M))
+    for name, addr in sorted(syms.items()):
+        if f"_{name}" in definitions:
+            ld.append(f'ASSERT(_{name} == 0x{addr:08x}, "_{name} at wrong address");')
+        else:
+            ld.append(f"_{name} = 0x{addr:08x};")
     script = BUILD / "rom.ld"
     script.write_text("\n".join(ld) + "\n")
     elf = BUILD / "tgm2p.elf"
@@ -658,13 +680,21 @@ def report() -> None:
         src = ROOT / arg
         base = c_object(start, kind, arg)
         s = REPORT / f"{base.stem}.s"
-        render_exact(start, end, set(), pool_targets(start, end), s)
         funcs = c_functions(base, start)
         # The copied block runs from RAM, so that's the address a pool holds.
         local = {a + (fn.RAM_BASE - fn.RAM_ROM if fn.RAM_ROM <= a < RAM_ROM_END else 0): n.removeprefix("_")
                  for a, n in funcs.items()}
         section_rel = {start + o for o in text_relocs(base)}
         relocs = {start + o: n for o, n in symbol_relocs(base).items()}
+        data = pool_targets(start, end)
+        if freestanding(c_flags(src)):
+            # A ROM descriptor may have no PC-relative user. Use aligned
+            # DIR32 locations to find such data. Its value and addend still
+            # come exclusively from the ROM, as for other named pools.
+            for a in relocs:
+                if start <= a <= end - 4 and a % 4 == 0:
+                    data[a] = data[a + 2] = True
+        render_exact(start, end, set(), data, s)
         s.write_text(name_functions(named_pools(s.read_text(), local, section_rel, relocs), funcs))
         unit_name = arg.removesuffix(".c") + (" (verified prefix)" if kind == "c-prefix" else
                     f" (verified range {start:#x}-{end:#x})" if kind == "c-range" else "")

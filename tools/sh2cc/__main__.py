@@ -1,0 +1,28 @@
+"""Read C from standard input and write GNU SH assembler on success."""
+
+import argparse
+import sys
+
+from pycparser.c_parser import ParseError
+
+from .frontend import Mode, Unit
+from .target import GPR
+from .typesys import Diagnostic
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--reserve", type=int, nargs="*", choices=range(15), default=[])
+    ap.add_argument("--clear-xor", action="store_true")
+    ap.add_argument("--save-pair", action="store_true")
+    opt = ap.parse_args()
+    mode = Mode(tuple(GPR[i] for i in opt.reserve), opt.clear_xor, opt.save_pair)
+    try:
+        result = Unit(sys.stdin.read(), mode).translate()
+    except (ParseError, Diagnostic) as e:
+        ap.error(str(e))
+    sys.stdout.write(result)
+
+
+if __name__ == "__main__":
+    main()

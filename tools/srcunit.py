@@ -41,19 +41,19 @@ R_SH_DIR32 = 1
 
 
 def compile_cached(src: Path, obj: Path, flags) -> Path:
-    """Compile src with the pinned SHC unless obj is already its output."""
+    """Compile the unit, revalidating freestanding sources and compiler pins every time."""
     key = hashlib.sha256(src.read_bytes() + b"\0" + " ".join(flags).encode() + b"\0" +
                          build.SHC_VERSION.encode()).hexdigest()
     stamp = obj.with_suffix(".key")
-    if obj.exists() and stamp.exists() and stamp.read_text() == key:
+    if not build.freestanding(flags) and obj.exists() and stamp.exists() and stamp.read_text() == key:
         return obj
     obj.parent.mkdir(parents=True, exist_ok=True)
     stamp.unlink(missing_ok=True)
     obj.unlink(missing_ok=True)
-    r = subprocess.run([str(build.SHCC), build.SHC_VERSION, str(obj), str(src), *flags],
+    r = subprocess.run(build.c_command(src, obj, flags),
                        capture_output=True, text=True)
     if r.returncode or not obj.exists():
-        raise SystemExit(f"{src}: SHC failed:\n{(r.stdout + r.stderr)[-3000:]}")
+        raise SystemExit(f"{src}: compiler failed:\n{(r.stdout + r.stderr)[-3000:]}")
     stamp.write_text(key)
     return obj
 

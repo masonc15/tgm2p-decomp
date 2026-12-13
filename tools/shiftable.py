@@ -1188,6 +1188,12 @@ def symbol_expr(us, name, table=None):
     if t is not None or m_boot(v):
         u = unit_of(us, t[0] if t is not None else v)
         if u is not None and u.by_symbol:
+            # A reviewed symbol from symbols.txt can alias an address-named
+            # entry (e.g. soft_reset). Follow the actual compiled entry, never
+            # its old offset or an arbitrary location inside a function.
+            entry = ENTRIES.get(t[0] if t is not None else v)
+            if name in table and entry and name != entry:
+                return entry
             return None  # the replacement object must define it
     e = expr_for_value(us, v)
     if e is None and m_boot(v):

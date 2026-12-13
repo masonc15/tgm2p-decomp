@@ -35,6 +35,9 @@ def source_paths(root):
     # Build and verification code, not gigabytes of historical probe products.
     paths += list((root / "tools").glob("*.py"))
     paths += list((root / "tools").glob("*.sh"))
+    paths += [p for p in (root / "tools/sh2cc").glob("*")
+              if p.is_file() and p.suffix in (".py", ".json", ".txt")]
+    paths += [root / "tools/difftest/sh2emu.py"]
     paths += [root / "tools/shc_probe/shcc.sh"]
     paths += list((root / "tools/shc_probe/inline_asm").glob("*.py"))
     paths += list((root / "tools/shc_probe/inline_asm").glob("*.diff"))
@@ -80,8 +83,14 @@ def check_outputs(tree):
     for name, expected in ROM_SHA1.items():
         if hashlib.sha1((tree / "build/roms/tgm2p" / name).read_bytes()).hexdigest() != expected:
             raise ValueError(f"rebuilt EPROM mismatch: {name}")
-    return {"program_sha256": digest(prog), "coverage": coverage(tree),
-            "report_sha256": digest(tree / "build/report.json")}
+    counts = coverage(tree)
+    report = tree / "build/report.json"
+    metrics = json.loads(report.read_text()).get("measures", {})
+    for key, expected in (("total_code", counts["total_bytes"]), ("matched_code", counts["c_bytes"]),
+                          ("complete_code", counts["c_bytes"])):
+        if str(metrics.get(key)) != str(expected):
+            raise ValueError(f"objdiff {key} disagrees with split coverage")
+    return {"program_sha256": digest(prog), "coverage": counts, "report_sha256": digest(report)}
 
 
 def main():

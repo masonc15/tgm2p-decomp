@@ -1,0 +1,21 @@
+{
+  "version": "1.0.0",
+  "sh2cc": {
+    "__init__.py": "2d610c00639bada25b0533be7f0b8068c1543165e0a54d27dc1f252ae8abb6df",
+    "__main__.py": "7059f5040b46d0ad10fe8074c53c74e01a5708f18cedef5c0f60ce45ae0822a7",
+    "expressions.py": "0942aff7571795193d70802474aa01da782c18ca1b8963f86b282bd91ed253db",
+    "frontend.py": "a61d237edb8404ab1ca09c3a81dbeafffbd76039c456f82b70fca459fd7c9afd",
+    "lower.py": "a707b75c2e7326188b70351e120ecf2f18cf8d3d7fca4b67b964b753cb2157cf",
+    "target.py": "f6147689fe1bc8c995d89b7797e3e5022ac84cbd05cf8e3dbe0ddf6fa4d3afa8",
+    "typesys.py": "2c27ff716073e8f722019e5b5b63726e54e115b5f2a5843a0742c98e4819a8ca"
+  },
+  "pycparser": {
+    "__init__.py": "a6156247202e52682a13890d99a0aaa66e56544048bf351215aa41bf85d7df1a",
+    "_ast_gen.py": "1311f9626e2993b7503c422442bf512629b97deced7414304813efa6f13ee413",
+    "ast_transforms.py": "5f032c6ab73968375d35680888a9b8fa33963116226fdeb2350528d3fbb6f160",
+    "c_ast.py": "bb091c6561df5c3408c3a583bc22f5ee258cffed11f94443a843263e35cb3807",
+    "c_generator.py": "4552893e0bafd82be8bc71d27d092a8a672452bf70194f4fa1fc421a3db9d500",
+    "c_lexer.py": "075568a9b6213d690e2495827a6e0e638ce3d08c6b3e4b4165915ed98f3b9148",
+    "c_parser.py": "dc504a18b8e3942deff1a7f00ff727311ebb226a18232ef76b858a411ea15fb8"
+  }
+}

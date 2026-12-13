@@ -1,5 +1,6 @@
 """Negative controls for the new replay's independent acceptance checks."""
 import hashlib
+import json
 from pathlib import Path
 import tempfile
 import unittest
@@ -11,9 +12,11 @@ class ReplayControls(unittest.TestCase):
     def test_program_and_each_eprom_are_independent_gates(self):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
+            counts = {"total_code": "200698", "matched_code": "200698", "complete_code": "200698"}
             payloads = {"build/tgm2p.bin": b"original", "build/prog.bin": b"original",
                         "build/roms/tgm2p/2b.u21": b"high", "build/roms/tgm2p/1b.u22": b"low",
-                        "build/report.json": b"{}", "splits.txt": b"0x0 c src/x.c\n0x30ffa bin tail\n"}
+                        "build/report.json": json.dumps({"measures": counts}).encode(),
+                        "splits.txt": b"0x0 c src/x.c\n0x30ffa bin tail\n"}
             for name, data in payloads.items():
                 p = root / name
                 p.parent.mkdir(parents=True, exist_ok=True)
@@ -27,6 +30,13 @@ class ReplayControls(unittest.TestCase):
                         with self.assertRaises(ValueError):
                             replay.check_outputs(root)
                         (root / name).write_bytes(payloads[name])
+                for key in counts:
+                    with self.subTest(metric=key):
+                        report = root / "build/report.json"
+                        report.write_text(json.dumps({"measures": dict(counts, **{key: "200697"})}))
+                        with self.assertRaisesRegex(ValueError, key):
+                            replay.check_outputs(root)
+                        report.write_bytes(payloads["build/report.json"])
 
     def test_same_size_same_timestamp_change_is_visible(self):
         with tempfile.TemporaryDirectory() as td:

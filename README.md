@@ -8,6 +8,11 @@ the methods adopted on 2026-10-10. Generate the current work queue with
 
 A matching-decompilation effort for *Tetris: The Absolute – The Grand Master 2 Plus* (Arika, 2000), the Psikyo PS5V2 arcade board version. The target is the 1 MB big-endian SH-2 program held in `2b.u21` + `1b.u22`. ROMs are not included; `roms` is a symlink you point at your own verified set (`mame -verifyroms tgm2p` should say it's good).
 
+The [boot ROM reconstruction](docs/research/2026-12-13-boot.md) uses
+[sh2cc 1.0.0](docs/SH2CC.md), a separate C compiler developed for this project.
+Its source, hashes, negative tests and independent GCC execution check are
+included. The SHC version evidence below concerns the original game code.
+
 ## Which compiler built this ROM
 
 The game was built with **Hitachi SHC v5.0, Release 32**, targeting `-cpu=sh2 -endian=big`, with optimization chosen per source file. Releases 26, 28 and 31 produce byte-identical output on every probe so far, so the evidence can't separate them from Release 32. Release 32 is simply the newest of the four, and it's the one the decomp.me patch uses. Release 10 and all six v5.1 releases are ruled out. GCC (the `cygnus-2.7-96Q3` build decomp.me offers for Saturn) is ruled out on sight: its prologues differ, and it never saves MACL.
@@ -18,7 +23,7 @@ Per-file flags seen so far:
 |---|---|
 | Sound driver, `0x2e1b8`–`0x2fdd8` | `-optimize=0 -speed` |
 | EEPROM driver, `0x2fdd8`–`0x30880` | `-optimize=0` |
-| Everything else matched so far: the main loop, playfield helpers, the RNG, timer and interrupt setup, and assorted small routines | `-optimize=1 -speed` |
+| Other SHC examples including the main loop, playfield helpers, the RNG, timer and interrupt setup, and assorted small routines | `-optimize=1 -speed` |
 
 MACL is saved as callee-saved, which is SHC's default (`-macsave=1`), so no flag is needed for that. Leaving the option off compiles byte-identically to `-macsave=1` on nuada, while `-macsave=0` changes `field_clear_flag`. The same kind of test shows `-division=cpu` is the default. One thing from the 1997 Hitachi manual worth knowing: `-speed` implies `-inline=20`, so small static helpers can get inlined without asking.
 
@@ -152,6 +157,14 @@ Both functions and the complete 420-byte unit match; the original ROM hashes
 pass after linking it as ordinary C.
 
 ## Building
+
+Install the pinned parser once in the toolchain environment.
+
+~~~sh
+. tools/env.sh
+"$PY" -m pip install --no-deps --only-binary=:all: --require-hashes -r tools/sh2cc/requirements.txt
+make split check report
+~~~
 
 `make check` (on phrixus or nuada; see [docs/WORKSPACE.md](docs/WORKSPACE.md)) rebuilds the whole program ROM from source, then splits the result back into `2b.u21` and `1b.u22` and compares them against the original EPROM dumps by SHA-1. It also prints how much of the code is in C.
 

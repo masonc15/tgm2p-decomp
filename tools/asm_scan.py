@@ -618,10 +618,14 @@ def analyse():
     cent = c_entries()
     rent = runtime_entries()
     all_entries |= set(cent) | set(rent)
-    # negatives: matched C functions
+    # Learn only from SHC. Keep reconstructions of originally hand-coded
+    # functions as separate probes, including after they have matched.
+    other = [(a, b) for a, b, k, path in build.read_splits()
+             if k == 'c' and build.freestanding(build.c_flags(ROOT / path))]
     neg = []
-    cseg = [(a, b) for a, b, k, _ in build.read_splits() if k in ("c", "c-prefix", "c-range")]
     for a in sorted(cent):
+        if any(lo <= a < hi for lo, hi in other):
+            continue
         block = next((x, y) for x, y in code_blocks() if x <= a < y)
         nxt = next((x for x in sorted(all_entries) if x > a), block[1])
         neg.append(Func(a, nxt, all_entries - {a}, *block))
@@ -665,8 +669,8 @@ def analyse():
                                if kind == "positive"],
     })
     # unresolved ranges, judged with the full negative vocabulary
-    ranges = []
-    for lo, hi, exempt in unresolved_ranges():
+    ranges, freestanding = [], []
+    for lo, hi, exempt in [*unresolved_ranges(), *((a, b, 0) for a, b in other)]:
         if exempt == hi - lo:
             continue
         fs, orphans = functions_in(lo, hi, all_entries, all_entries)
@@ -702,7 +706,8 @@ def analyse():
             rv = "hand-written"
         else:
             rv = "mixed"
-        ranges.append({"start": f"0x{lo:06x}", "end": f"0x{hi:06x}", "bytes": hi - lo - exempt,
+        result = freestanding if (lo, hi) in other else ranges
+        result.append({"start": f"0x{lo:06x}", "end": f"0x{hi:06x}", "bytes": hi - lo - exempt,
                        "verdict": rv, "functions": len(funcs), "hand_written_functions": len(hand),
                        "hand_written_decoded_bytes": hand_bytes, "decoded_bytes": code_bytes,
                        "undecoded_bytes": hi - lo - len(covered) * 2,
@@ -712,7 +717,7 @@ def analyse():
             "program_sha256": hashlib.sha256(fn.ROM).hexdigest(),
             "splits_sha256": hashlib.sha256((ROOT / "splits.txt").read_bytes()).hexdigest(),
             "rules": {"strong": list(STRONG), "weak": list(WEAK), "folds": FOLDS},
-            "controls": controls, "ranges": ranges}
+            "controls": controls, "ranges": ranges, "freestanding": freestanding}
 
 
 def feature_rates(rows):

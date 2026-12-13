@@ -1,0 +1,79 @@
+# sh2cc 1.0.0
+
+This project includes a small freestanding C compiler for big-endian SH-2.
+It is a new implementation developed during reconstruction. Its scheduling,
+register allocation and literal placement are informed by the target. The
+gameplay translation units continue to use the unmodified Hitachi compiler.
+[Boot qualification](research/2026-12-13-boot.md) covers the first use.
+
+## Reproduce the compiler checks
+
+Use the project's Python 3.12 environment and GNU sh-elf binutils.
+The existing build also requires the original game EPROMs and SHC.
+
+```sh
+. tools/env.sh
+"$PY" -m pip install --no-deps --only-binary=:all: --require-hashes -r tools/sh2cc/requirements.txt
+make split check report
+"$PY" -m unittest discover -s tools -p 'test_sh2cc.py' -v
+```
+
+The driver checks the SHA-256 of the compiler manifest and the exact Python
+module set and hashes for both the compiler and pycparser 3.0 on each build.
+The build always recompiles these units. After removing the build header, it
+passes C on standard input to a new Python process running in a temporary
+directory containing only the verified modules. Python's isolated mode
+ignores user packages and environment overrides. The driver sends the
+resulting text directly to GNU as. There is no object rewriter in this path.
+
+The compiler has no reference input, disassembler, split map or linker script.
+It never receives the desired size, file path, target bytes or comparison
+results. Source names appear as C identifiers. Renaming tests cover internal
+and external names. The test suite executes separate programs, including
+modified operators, branches, byte sums, rotations, word counts and volatile
+stores at different load addresses. It also checks module and manifest drift,
+rejected inputs, boot mutations, entries, relocations and raw linked bytes.
+
+## Language and ABI
+
+The parser and typed trees support a subset of preprocessed integer C.
+The data model is ILP32 with signed plain char, wrapping integer arithmetic
+and addressable hardware including the low ROM at zero. It supports
+qualifiers, pointers, external arrays, register locals, enums, static
+read-only storage, branches, loops and ordinary integer returns. It does
+not implement the whole C language. Stack parameters, register spills,
+floating point, structures, general function calls, and arbitrary inline
+assembler are outside the subset. Unsupported features should produce a
+diagnostic. Use the stock compiler for ordinary game units.
+
+* `frontend.py` builds the translation unit from pycparser declarations.
+  `typesys.py` implements integer widths, promotions and constant evaluation.
+* `lower.py` maps lexical lifetimes to registers and constructs control flow.
+  `expressions.py` selects loads, stores, ALU operations and predicates.
+  `target.py` manages registers, instructions and pending literal objects.
+  GNU as resolves local labels, branches and PC-relative loads.
+* The ordinary leaf ABI takes up to four arguments in R4 through R7, returns
+  in R0 and preserves R8 through R15. The compiler reuses registers when a
+  scope closes. A read-only file object keeps storage even if no code reads
+  it. Lexically local static constants join the literal pool of their uses.
+* A `#pragma sh2cc startup(...)` entry is frameless and must never return.
+  It can initialize SP, transfer to another startup entry or invoke a
+  nullary subroutine. A label declared with `entry(...)` exports an alternate
+  entry into such a function. A function declared with `interrupt(...)`
+  saves the registers it uses and returns through the exception frame.
+  `global_register(name=Rn)` reserves a machine register as C storage for
+  an incoming value. These declarations do not supply executable text.
+* The CPU intrinsics access SR, GBR, VBR and SP or request a single wait
+  instruction. The backend provides no instruction-string operand.
+  `--reserve` removes registers from allocation, `--clear-xor` chooses
+  self-XOR for zero, and `--save-pair` includes R0 and R1 in the interrupt
+  save set. The command line and pragmas are checked independently.
+
+## Changes
+
+### 1.0.0 · 2026-12-13
+
+Initial pinned compiler, driver, standalone tests and boot integration.
+The ROM link checks definitions against the external address map. Cold
+replays also compare objdiff's matched and complete byte counts against
+the independently parsed splits.

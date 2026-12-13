@@ -411,11 +411,14 @@
       "next_question": "Preserve the queue cursor, size hints, signed flag and batch count. Verify both bodies and the pool together."
     },
     {
-      "state": "parked-duplicate-interrupt-controls",
-      "evidence": "research/2026-10-13-boot-irq-review/REPORT.md",
-      "observation": "Prior genuinepragma interruptvolatileMMIO controls alreadydefault/nospeed/optimize0negative, wrongscratchsavedregs andpools. Newreviewzerocompiles.",
-      "next_question": "Require originalcompiler/context evidence for R0/R1 andlongMMIOpools before newsourcecontrols.",
-      "address": "0x6ac"
+      "state": "accepted",
+      "evidence": "docs/research/2026-12-13-boot.md",
+      "observation": "All 896 boot bytes and nine entries match using the pinned freestanding C compiler. The same C compiled by stock GCC reproduced the original board transactions in every boot and interrupt trial.",
+      "next_question": "Keep the startup and interrupt ABI, alternate entry, hardware objects and all copy table references under full ROM and independent execution checks.",
+      "address": "0x6ac",
+      "supporting_evidence": [
+        "research/2026-10-13-boot-irq-review/REPORT.md"
+      ]
     },
     {
       "address": "0x2769e",
