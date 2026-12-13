@@ -978,6 +978,15 @@ def compile_prefix(src, out, start, end, *, rom, shcc, version, flags, symbols, 
         raise PrefixError('c-prefix currently supports only the copied RAM code block')
     source_bytes = src.read_bytes()
     source_sha = hashlib.sha256(source_bytes).hexdigest()
+
+    def header_hashes():
+        includes = re.findall(rb'^[ \t]*#[ \t]*include[ \t]+"inline/([a-zA-Z0-9_]+\.h)"',
+                              source_bytes, re.M)
+        root = Path(__file__).resolve().parents[1] / "src/inline"
+        return {name.decode(): hashlib.sha256((root / name.decode()).read_bytes()).hexdigest()
+                for name in includes}
+
+    headers = header_hashes()
     with tempfile.TemporaryDirectory(prefix='prefix-source-') as td:
         snapshot = Path(td) / src.name
         snapshot.write_bytes(source_bytes)
@@ -1140,7 +1149,7 @@ def compile_prefix(src, out, start, end, *, rom, shcc, version, flags, symbols, 
     with tempfile.TemporaryDirectory(prefix='prefix-package-', dir=out.parent) as td:
         package = Path(td) / 'kept.o'
         subprocess.run([*assembler, '-no-pad-sections', '-o', str(package), str(wrapper)], check=True)
-        if src.read_bytes() != source_bytes:
+        if src.read_bytes() != source_bytes or header_hashes() != headers:
             raise PrefixError('source changed before proof publication')
         package.replace(out)
     manifest = dict(source=str(src), start=start, end=end, context_start=context_start,
@@ -1150,6 +1159,8 @@ def compile_prefix(src, out, start, end, *, rom, shcc, version, flags, symbols, 
                     prefix_sha256=hashlib.sha256(kept).hexdigest(),
                     functions=[name for name, _, _ in exports], literal_dependencies=deps,
                     discarded_readonly_sections=readonly_context_sections)
+    if headers:
+        manifest['inline_headers_sha256'] = headers
     if verified_rodata is not None:
         # Verified against ROM but still not packaged: the data block stays
         # in its existing split.

@@ -323,6 +323,12 @@ def freestanding(flags):
     return bool(flags and flags[0].startswith('--sh2cc='))
 
 
+def always_compile(src, flags):
+    """Revalidate all pinned inputs, including shared header dependencies."""
+    return freestanding(flags) or bool(re.search(
+        rb'^[ \t]*#[ \t]*include[ \t]+"inline/', src.read_bytes(), re.M))
+
+
 def c_command(src, obj, flags):
     if freestanding(flags):
         return [sys.executable, '-I', '-B', str(ROOT / 'tools/sh2cc_driver.py'),
@@ -460,7 +466,7 @@ def build() -> Path:
                                if c_boot_rom_tails(src) else None,
                                canonical_functions=reviewed_tail_functions()
                                if c_literal_tail_calls(src) else None)
-            elif freestanding(c_flags(src)) or not o.exists() or o.stat().st_mtime < src.stat().st_mtime:
+            elif always_compile(src, c_flags(src)) or not o.exists() or o.stat().st_mtime < src.stat().st_mtime:
                 # Recheck the complete freestanding compiler pin on every build.
                 subprocess.run(c_command(src, o, c_flags(src)), check=True)
             objs.append((start, o))

@@ -1,6 +1,6 @@
 /* rom: 0x27e90 len: 0x4a4 func: f_27e90 context-rom: 0x27e70 local-loop-jumps: 1 flags: -macsave=1 -optimize=1 -speed */
 /* Matching wave functions 0x27e90-0x28334. The preceding helpers and genuine
- * following function provide excluded context. Existing fixmul is unchanged. */
+ * following function provide excluded context. */
 struct board {
 	char pad0[6];
 	short sel;                 /* 0x06 */
@@ -35,14 +35,7 @@ extern unsigned char d_3b8e4[];
 extern long f_2be48(int);
 extern long f_2be88(int);
 
-#pragma inline_asm(fixmul)
-static long fixmul(long a, long b)
-{
-	DMULS.L R4,R5
-	STS MACH,R4
-	STS MACL,R0
-	XTRCT R4,R0
-}
+#include "inline/fixed.h"
 
 void f_27e70(int on)
 {

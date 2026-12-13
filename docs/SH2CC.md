@@ -1,9 +1,10 @@
-# sh2cc 1.1.0
+# sh2cc 1.2.0
 
 This project includes a small freestanding C compiler for big-endian SH-2.
 It is a new implementation developed during reconstruction. Its scheduling,
 register allocation and literal placement are informed by the target. The
-gameplay translation units continue to use the unmodified Hitachi compiler.
+gameplay translation units use the unmodified Hitachi compiler with
+[one shared inline C helper](research/2026-12-13-fixed.md) compiled by sh2cc.
 [Boot qualification](research/2026-12-13-boot.md) covers the first use.
 
 ## Reproduce the compiler checks
@@ -24,7 +25,9 @@ The build always recompiles these units. After removing the build header, it
 passes C on standard input to a new Python process running in a temporary
 directory containing only the verified modules. Python's isolated mode
 ignores user packages and environment overrides. The driver sends the
-resulting text directly to GNU as. There is no object rewriter in this path.
+resulting text directly to GNU as for standalone objects. In the inline
+case Hitachi's assembler reads compiler-generated include files. Neither
+path edits the assembler output.
 
 The compiler has no reference input, disassembler, split map or linker script.
 It never receives the desired size, file path, target bytes or comparison
@@ -77,7 +80,23 @@ diagnostic. Use the stock compiler for ordinary game units.
   to a machine word is supported when both operands fit in signed words.
   See the [arithmetic checks](research/2026-12-13-runtime-division.md).
 
+* Static inline leaves in `src/inline/` take up to four 32-bit integers
+  in the ordinary ABI. An external call is unnecessary. The driver emits
+  each leaf separately and gives SHC a temporary `inline_asm` declaration
+  with an include directive. This mechanism is reserved for compiler
+  output. The maintained C headers contain only C.
+* A terminal expression can form a 64-bit integer product and extract a
+  word at a constant bit position. Both operands must be 32-bit integers
+  of the same signedness. Cast one operand to `long long` or
+  `unsigned long long` before multiplication to request widening.
+
 ## Changes
+
+### 1.2.0 · 2026-12-13
+
+Add widening multiplication, extraction of product bits and inline headers.
+Use one C function for all 49 live fixed-point multiplies. Include a
+standalone GCC comparison and header edit tests.
 
 ### 1.1.0 · 2026-12-13
 

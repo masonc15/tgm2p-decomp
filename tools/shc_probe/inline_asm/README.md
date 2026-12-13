@@ -1,4 +1,12 @@
-# Building a C file that uses `#pragma inline_asm`
+# SHC assembler interface
+
+The game now uses a [C header](../../../src/inline/fixed.h) for all fixed-point
+multiplies. The [current compiler interface](../../../docs/research/2026-12-13-fixed.md)
+emits the leaf separately and uses SHC's internal include hook. The converter
+sets ELF symbol metadata as it emits the file. The old `elffix.py` script is
+only of historical interest. The production build never invokes it.
+
+## Historical hand-written inline assembly experiments
 
 SHC only expands `#pragma inline_asm` bodies when it writes assembly
 (`-code=asmcode`); with the default `-code=machinecode` it rejects them. So a

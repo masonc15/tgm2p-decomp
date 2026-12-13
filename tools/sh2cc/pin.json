@@ -1,13 +1,15 @@
 {
-  "version": "1.1.0",
+  "version": "1.2.0",
   "sh2cc": {
     "__init__.py": "2d610c00639bada25b0533be7f0b8068c1543165e0a54d27dc1f252ae8abb6df",
-    "__main__.py": "46118cc45318f60b92823fcb60f7e747788d2b7da9725d491ab3fa74e790b215",
+    "__main__.py": "45084075f3585371435248d5ef7d8f136a24120cdc0c6b1d04e8bb4c064f5de3",
     "division.py": "3759b9781723e46ef682affb2dc19b68a1da50bddc2bffbcc2b238f88334e835",
     "expressions.py": "6db0201c30131e28d4a8957a605e2f18e2f2d998c51e6bd8a4e884d52709cbe9",
     "frontend.py": "0fd66c0b2a4fc73535225b1667a5d3a690a2c7199024785e3557931d69e78974",
+    "inline.py": "f734bad88393a1a19dc347a006b618f19a1ed69c7dd533f09fdeab49f78288f8",
     "leaf.py": "f66c500ac3567e73041b6d3787f20df66c3eb193a252cea2411d818186af47a0",
-    "lower.py": "a692f6c03e821f6bd5debf708f5c354bcc7c41da6eb9d7034b95d16d61eb64da",
+    "lower.py": "55e2705f5643dcf4fd3515c09ee9f2579bb624965d640541e7551d82fd885df7",
+    "products.py": "783eac9464650d4e4e36daef0b3b8ec07cd9877fe83aa8a81a56ec15d1e0310f",
     "target.py": "e7da7ad0cf5f4081dd5667270ab060a638e570c23fe786cbaf9d0d624b227fc6",
     "typesys.py": "2c27ff716073e8f722019e5b5b63726e54e115b5f2a5843a0742c98e4819a8ca"
   },

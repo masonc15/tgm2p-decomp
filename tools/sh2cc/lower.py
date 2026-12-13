@@ -8,6 +8,7 @@ from pycparser import c_ast as A
 from .division import division_node, emit_division
 from .expressions import Expressions, Value
 from .frontend import name_of
+from .products import product_return
 from .target import GPR, ZERO, Entry, Machine, Registers
 from .typesys import VOID, Diagnostic, require
 
@@ -235,7 +236,9 @@ class Function(Expressions):
                 with self.regs.scratch():
                     expr = node.expr
                     cast = self.unit.types.get(expr.to_type) if isinstance(expr, A.Cast) else None
-                    if self.ret.integer and self.ret.size == 4 and division_node(expr):
+                    if product_return(self, expr):
+                        pass
+                    elif self.ret.integer and self.ret.size == 4 and division_node(expr):
                         emit_division(self, expr, ZERO, last_use=True)
                     elif (
                         self.ret.integer

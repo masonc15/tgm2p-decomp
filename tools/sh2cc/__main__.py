@@ -1,6 +1,7 @@
 """Read C from standard input and write GNU SH assembler on success."""
 
 import argparse
+import json
 import sys
 
 from pycparser.c_parser import ParseError
@@ -16,10 +17,17 @@ def main():
     ap.add_argument("--clear-xor", action="store_true")
     ap.add_argument("--save-pair", action="store_true")
     ap.add_argument("--regparm", action="store_true", help="arguments in r0..r3, preserve r2..r15")
+    ap.add_argument("--shc-inline", action="store_true", help="emit SHC inline functions as JSON")
     opt = ap.parse_args()
     mode = Mode(tuple(GPR[i] for i in opt.reserve), opt.clear_xor, opt.save_pair, opt.regparm)
     try:
-        result = Unit(sys.stdin.read(), mode).translate()
+        unit = Unit(sys.stdin.read(), mode)
+        if opt.shc_inline:
+            from .inline import expand
+
+            result = json.dumps(expand(unit))
+        else:
+            result = unit.translate()
     except (ParseError, Diagnostic) as e:
         ap.error(str(e))
     sys.stdout.write(result)

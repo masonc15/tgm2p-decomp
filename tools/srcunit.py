@@ -45,7 +45,7 @@ def compile_cached(src: Path, obj: Path, flags) -> Path:
     key = hashlib.sha256(src.read_bytes() + b"\0" + " ".join(flags).encode() + b"\0" +
                          build.SHC_VERSION.encode()).hexdigest()
     stamp = obj.with_suffix(".key")
-    if not build.freestanding(flags) and obj.exists() and stamp.exists() and stamp.read_text() == key:
+    if not build.always_compile(src, flags) and obj.exists() and stamp.exists() and stamp.read_text() == key:
         return obj
     obj.parent.mkdir(parents=True, exist_ok=True)
     stamp.unlink(missing_ok=True)

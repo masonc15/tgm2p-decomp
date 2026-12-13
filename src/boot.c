@@ -1,4 +1,4 @@
-/* rom: 0x400 len: 0x380 func: f_400 flags: --sh2cc=1.1.0 --clear-xor --save-pair --reserve 7 */
+/* rom: 0x400 len: 0x380 func: f_400 flags: --sh2cc=1.2.0 --clear-xor --save-pair --reserve 7 */
 /* Power-on checks and the ROM exception entries. All offsets used by the
  * tests and by the two backwards copies are byte offsets. */
 typedef unsigned int u32;

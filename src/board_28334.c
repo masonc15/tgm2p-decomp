@@ -49,14 +49,7 @@ extern long d_3b710, d_3b718, d_3b720;
 extern unsigned char d_3b8e4[];
 extern unsigned short g_60b13b4;
 
-#pragma inline_asm(fixmul)
-static long fixmul(long a, long b)
-{
-	DMULS.L R4,R5
-	STS MACH,R4
-	STS MACL,R0
-	XTRCT R4,R0
-}
+#include "inline/fixed.h"
 
 void f_28334(struct board *bd)
 {

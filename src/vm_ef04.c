@@ -65,14 +65,7 @@ extern short f_2c186(long);
 extern void f_2c3ca(int);
 extern short f_2bfca(long, long, long);
 
-#pragma inline_asm(fixmul)
-static long fixmul(long a, long b)
-{
-	DMULS.L R4,R5
-	STS MACH,R4
-	STS MACL,R0
-	XTRCT R4,R0
-}
+#include "inline/fixed.h"
 
 void f_ef04(unsigned long a)
 {

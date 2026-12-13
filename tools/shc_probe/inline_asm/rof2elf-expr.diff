@@ -1,6 +1,21 @@
 --- a/rof2elf_fillff.py
 +++ b/rof2elf_fillff.py
-@@ -292,6 +292,7 @@
+@@ -80,6 +80,14 @@
+             st_value=lsym.address,
+             st_bind=SymBind.GLOBAL,
+             st_type=lsym.get_elf_type(),
+             section=target_sections[lsym.section]
+         )
++        # asmsh omits function metadata for its exported program labels.
++        # Describe those definitions when constructing the ELF symbol table.
++        if sym.section.name == ".text" and sym.st_type == SymType.NOTYPE:
++            stop = min((x.address for x in rof.loc_syms
++                        if x.section == lsym.section and x.address > lsym.address),
++                       default=len(sym.section.data))
++            sym.st_type = SymType.FUNC
++            sym.st_size = stop - lsym.address
+         elf.add_symbol(sym)
+@@ -292,6 +300,7 @@
  
          cur_unit = None
          cur_section: int = None
@@ -8,7 +23,7 @@
          for block in out.blocks:
              # print(f"Parsing {block.type.name}")
  
-@@ -393,11 +394,31 @@
+@@ -393,11 +402,31 @@
                      rlen = struct.unpack(">B", f.read(1))[0]
                      
                      if rlen != 4:
@@ -45,7 +60,7 @@
  
                      out.sections[cur_section].relocs.append(rel)
  
-@@ -446,6 +467,12 @@
+@@ -446,6 +475,12 @@
                      _ = struct.unpack(f">{calls}I", f.read(calls * 4))
  
          out.src_lines.sort(key=lambda x: x.start)

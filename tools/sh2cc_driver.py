@@ -2,13 +2,16 @@
 
 The subprocess consumes C on stdin. Its working directory contains only the
 verified compiler and parser modules. It receives no reference file, symbol
-map, source path, expected size or origin. GNU as consumes its stdout directly.
+map, source path, expected size or origin. For separate objects GNU as
+consumes its stdout directly. In header mode SHC's assembler reads each
+generated leaf from its own include file.
 """
 
 from __future__ import annotations
 
 import hashlib
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -21,8 +24,8 @@ parser = find_spec("pycparser")
 if parser is None or parser.origin is None:
     raise SystemExit("install the pinned C parser from tools/sh2cc/requirements.txt")
 PARSER = Path(parser.origin).resolve().parent
-VERSION = "1.1.0"
-PIN_SHA256 = "4672fbcce7349fa36f1b986cf0ff12df3193f27ef29b54635cca570c951f61c5"
+VERSION = "1.2.0"
+PIN_SHA256 = "1c448023722d81f949b71c78d09d4b3577fa92ec21ab098620350cb04656956b"
 
 
 def stage(name, directory, pins, scratch):
@@ -65,13 +68,44 @@ def compile_c(source, obj, flags):
             stdout=subprocess.PIPE,
             check=True,
         )
+        if obj is None:
+            return result.stdout
         subprocess.run(
-            ["sh-elf-as", "--isa=sh2", "--big", "-o", str(obj.resolve()), "-"],
+            ["sh-elf-as", "--isa=sh2", "--big", "--fatal-warnings", "-o", str(obj.resolve()), "-"],
             input=result.stdout,
             cwd=work,
             check=True,
         )
 
 
+def headers(src, include, work):
+    """Compile included headers before SHC sees the caller, without changing it."""
+    sources = re.findall(
+        rb'^[ \t]*#[ \t]*include[ \t]+"inline/([a-zA-Z0-9_]+\.h)"[ \t]*\r?$',
+        src.read_bytes(),
+        re.MULTILINE,
+    )
+    if not sources:
+        raise ValueError("no C inline header")
+    out = work / "inline"
+    out.mkdir()
+    serial = 0
+    for header in sorted(set(sources)):
+        filename = header.decode("ascii")
+        source = (include / filename).read_bytes()
+        result = compile_c(source, None, [f"--sh2cc={VERSION}", "--shc-inline"])
+        with (out / filename).open("x", encoding="ascii", newline="\r\n") as f:
+            for name, prototype, body in json.loads(result):
+                file = f"cc{serial:05d}.src"
+                serial += 1
+                with (work / file).open("x", encoding="ascii", newline="\r\n") as asm:
+                    asm.write(body)
+                f.write(f"#pragma inline_asm({name})\n{prototype}\n{{\n")
+                f.write(f'\t.INCLUDE "{file}"\n}}\n')
+
+
 if __name__ == "__main__":
-    compile_c(Path(sys.argv[1]).read_bytes(), Path(sys.argv[2]), sys.argv[3:])
+    if sys.argv[1] == "--headers":
+        headers(Path(sys.argv[2]), Path(sys.argv[3]), Path.cwd())
+    else:
+        compile_c(Path(sys.argv[1]).read_bytes(), Path(sys.argv[2]), sys.argv[3:])

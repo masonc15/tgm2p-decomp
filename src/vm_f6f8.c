@@ -61,14 +61,7 @@ extern void f_253bc(short, short, short, long);
 extern short f_2443c(void (*)(void), long, long, long, long, long, short, long);
 extern void f_2418e(struct vm *, void (*)(void), long, long, long);
 
-#pragma inline_asm(fixmul)
-static long fixmul(long a, long b)
-{
-	DMULS.L R4,R5
-	STS MACH,R4
-	STS MACL,R0
-	XTRCT R4,R0
-}
+#include "inline/fixed.h"
 
 void f_f6f8(void)
 {

@@ -169,14 +169,7 @@ long f_2be88(int a)
 	}
 }
 
-#pragma inline_asm(fixmul)
-static long fixmul(long a, long b)
-{
-	DMULS.L R4,R5
-	STS MACH,R4
-	STS MACL,R0
-	XTRCT R4,R0
-}
+#include "inline/fixed.h"
 
 union seed {
 	unsigned long l;

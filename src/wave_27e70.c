@@ -1,7 +1,6 @@
 /* rom: 0x27e70 len: 0x20 func: f_27e70 flags: -macsave=1 -optimize=1 -speed */
 /* c-prefix: f_27e70 and f_27e80 (0x27e70-0x27e90) are linked. The 16.16
- * fixmul helper is the existing inline-assembly helper from src/vm_ef04.c
- * and src/board_28334.c; it is only used by the context below. */
+ * multiply is used only by the context below. */
 struct board {
 	char pad0[6];
 	short sel;                 /* 0x06 */
@@ -32,14 +31,7 @@ extern unsigned char d_3b8e4[];
 extern long f_2be48(unsigned char);
 extern long f_2be88(unsigned char);
 
-#pragma inline_asm(fixmul)
-static long fixmul(long a, long b)
-{
-	DMULS.L R4,R5
-	STS MACH,R4
-	STS MACL,R0
-	XTRCT R4,R0
-}
+#include "inline/fixed.h"
 
 void f_27e70(int on)
 {

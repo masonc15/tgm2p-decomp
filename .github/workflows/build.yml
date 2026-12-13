@@ -34,6 +34,8 @@ jobs:
         run: '"$PY" -m unittest discover -s tools -p test_sh2cc.py -v'
       - name: Test the runtime ABI and coverage proofs
         run: '"$PY" -m unittest discover -s tools -p test_runtime.py -v'
+      - name: Test the fixed-point C header
+        run: '"$PY" -m unittest discover -s tools -p test_fixed.py -v'
       - name: Upload progress report
         uses: actions/upload-artifact@v4
         with:
