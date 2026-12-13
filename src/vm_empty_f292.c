@@ -1,7 +1,6 @@
 /* rom: 0xf200 len: 0x9a func: f_f200 context-rom: 0xf200 literal-tail-calls: 1 leaf-argument-tails: 1 flags: -macsave=1 -optimize=1 -speed */
-/* Retained ranges: f200-f29a and f4c6-f5cc. The fifteen callbacks
- * at f4dc-f514 are actual empty ROM callbacks. All other routines
- * are genuine unlinked context, including the reconstructed f3a2. */
+/* Historical partial fixture for the prefix, callback and argument
+ * tail tests in test_c_prefix.py. The build uses vm_f200.c. */
 /* The two argument tails preserve the original register ABI. f_2c6fc
  * consumes low16 of the long coordinate/mode arguments; its short result
  * is ignored by this void VM handler. */

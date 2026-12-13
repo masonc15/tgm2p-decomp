@@ -991,6 +991,36 @@ class PrefixCompileTests(unittest.TestCase):
         self.assertEqual(manifest['literal_dependencies'], [])
         self.assertEqual(manifest.get('tail_proofs', []), [])
 
+    def test_vm_rotation_unit_preserves_both_commands_and_all_callbacks(self):
+        names, manifest = self.run_case('vm_f200.c', 0xf200, 0xf5cc,
+                                        literal_tail_calls=True, leaf_argument_tails=True)
+        entries = [0xf200, 0xf292, 0xf296, 0xf29a, 0xf3a2, 0xf4c6,
+                   *range(0xf4dc, 0xf518, 4), 0xf518, 0xf574]
+        self.assertEqual(manifest['functions'], [f'_f_{a:x}' for a in entries])
+        self.assertTrue(set(manifest['functions']).issubset(names))
+        self.assertNotIn('_f_f5cc', names)
+        self.assertEqual(manifest['kept_bytes'], 972)
+        self.assertEqual(manifest['context_bytes'], 972)
+        self.assertEqual(manifest['context_sha256'],
+                         '2e83e8a96e31bb688a463aa0b609716f9d76014630d3ef914a8e1afd974803be')
+        self.assertEqual(manifest['literal_dependencies'], [])
+        self.assertEqual([(t['proof_kind'], t['target_rom']) for t in manifest['tail_proofs']],
+                         [('whole_leaf_argument_tail', 0x29c50),
+                          ('whole_leaf_argument_tail', 0x2c6fc)])
+
+    def test_vm_rotation_rejects_changed_fields_and_shared_literals(self):
+        for old, new, addr in [
+                ('0xff0000)', '0xfe0000)', '0xf329'),
+                ('0xffff0000)', '0xfffe0000)', '0xf449'),
+                ('0xff - distance;', '0xfe - distance;', '0xf431'),
+                ('(0xff - distance);', '(0xfe - distance);', '0xf5a3'),
+                ('*(&p1)', 'p1', '0xf371'),
+                ('*(&p0)', 'p0', '0xf354')]:
+            with self.subTest(addr=addr):
+                with self.assertRaisesRegex(PrefixError, 'differs from ROM at ' + addr):
+                    self.run_case('vm_f200.c', 0xf200, 0xf5cc, mutation=(old, new),
+                                  literal_tail_calls=True, leaf_argument_tails=True)
+
     def test_real_vm_renderer_prefix_preserves_allocator_and_pool_context(self):
         names, manifest = self.run_case(
             'vm_empty_f292.c', 0xf200, 0xf292,
