@@ -350,6 +350,10 @@ three use only internal literals. Nearby unmatched register/pool bytes remain
 assembly. A compile test explicitly rejects the contaminated `0x105ba` pool
 range. Context functions are neither exported nor counted.
 
+The [ranking-code splice](docs/research/2026-12-12-rankcode-splice-match.md) at 0x238a8 links all
+84 bytes as a separate C object. It writes five links into a table of
+16 nodes. Its pool ends exactly at the ranking-code generator.
+
 The [palette blend](docs/research/2026-12-12-palette-blend-match.md) and task setter link together
 as an 884-byte C object starting at 0x2ac4c. The original setter-only
 case remains a test fixture.

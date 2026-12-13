@@ -1,7 +1,5 @@
-/* rom: 0x238a8 len: 0x596 func: f_238a8 flags: -macsave=1 -optimize=1 -speed */
+/* rom: 0x238fc len: 0x542 func: f_238fc flags: -macsave=1 -optimize=1 -speed */
 /* Non-matching, functionally equivalent C (shiftable build only).
- * f_238a8: relinks the 16-node ring at g_6077608 so that node 14 and 15
- *   sit after node n-1 (node 13 is cut off).
  * f_238fc: builds the 16-character ranking code for a player: packs mode,
  *   grade, time and level bits plus a random salt into the nodes, adds a
  *   checksum, scrambles with d_3b5fc and spells it out through d_3b6fc
@@ -43,19 +41,6 @@ extern struct rec g_60794c0[2];
 extern char d_3b5fc[];
 extern char d_3b6fc[];
 extern int f_2beca(int);
-
-void f_238a8(int n)
-{
-	char *base = (char *)g_6077608;
-	unsigned char a = (n - 1) * 12;
-	short b = (n - 1) * 12;
-
-	g_6077608[13].next = 0;
-	((struct node *)(base + a))->next = &g_6077608[14];
-	g_6077608[14].prev = (struct node *)(base + a);
-	g_6077608[15].next = (struct node *)(base + b + 12);
-	((struct node *)(base + b + 12))->prev = &g_6077608[15];
-}
 
 void f_238fc(struct player *p)
 {

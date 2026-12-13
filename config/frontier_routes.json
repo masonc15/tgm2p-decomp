@@ -123,12 +123,15 @@
     },
     {
       "address": "0x238a8",
-      "state": "parked-until-offset-allocation-mechanism",
+      "state": "accepted",
       "class": "register-allocation-and-base-copy-ownership",
-      "evidence": "research/2026-10-13-node-indexed-view/REPORT.md",
-      "observation": "One indexed byte-view control, eight stages: complete 84-byte range worsens 41 to 56 raw differences. Base R5/offset R6 unchanged; pool moves two bytes early. Actual byte versus signed-short offsets preserved. No admission.",
+      "evidence": "docs/research/2026-12-12-rankcode-splice-match.md",
+      "observation": "The 84-byte node splice uses the first byte of the scratch table and the array base for different links. A register parameter keeps the two stride values in r7. All five writes and the closing ten bytes match.",
       "do_not_repeat": "Uninitialized ptr009/051; old raw/pointer and384+384aggregate families; inline scalar helpers; unchanged typed-u8 integer address family.",
-      "next_question": "Require a native lifetime or scratch-selection mechanism predicting original base R6/offset R7. Pointer-versus-array lvalue spelling alone is falsified for this owner."
+      "next_question": "Keep the byte and signed-short offset conversions, both base views and the entry at 0x238fc intact.",
+      "supporting_evidence": [
+        "research/2026-10-13-node-indexed-view/REPORT.md"
+      ]
     },
     {
       "address": "0x13380",

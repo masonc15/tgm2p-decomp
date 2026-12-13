@@ -444,6 +444,27 @@ class PrefixCompileTests(unittest.TestCase):
         self.assertEqual(manifest['literal_dependencies'], [])
         self.assertEqual(manifest.get('tail_proofs', []), [])
 
+    def test_complete_rankcode_splice(self):
+        names, proof = self.run_case('rankcode_splice_238a8.c', 0x238a8, 0x238fc)
+        self.assertIn('_f_238a8', names)
+        self.assertEqual(proof['functions'], ['_f_238a8'])
+        self.assertEqual(proof['kept_bytes'], 84)
+        self.assertEqual(proof['context_bytes'], 84)
+        self.assertEqual(proof['context_sha256'],
+                         '5253e4e52141c5be45733b31b9c797d435419c5cf67cbc7cd9f31f4c2868e5cc')
+        self.assertEqual(proof['literal_dependencies'], [])
+        self.assertFalse(proof.get('tail_proofs'))
+
+    def test_rankcode_splice_rejects_base_width_and_link_changes(self):
+        for old, new, address in [
+                ('register int n', 'int n', '0x238a8'),
+                ('(&g_6077608[0].v)', 'g_6077608', '0x238a8'),
+                ('(unsigned char)', '(unsigned short)', '0x238c3'),
+                ('g_6077608[13]', 'g_6077608[12]', '0x238bf')]:
+            with self.subTest(old=old), self.assertRaisesRegex(
+                    PrefixError, 'differs from ROM at ' + address):
+                self.run_case('rankcode_splice_238a8.c', 0x238a8, 0x238fc, mutation=(old, new))
+
     def test_complete_palette_blend_and_task_setter(self):
         names, proof = self.run_case('gfxblend_2ac4c.c', 0x2ac4c, 0x2afc0)
         self.assertEqual(proof['functions'], ['_f_2ac4c', '_f_2af5e'])
