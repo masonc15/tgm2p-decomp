@@ -350,10 +350,14 @@ three use only internal literals. Nearby unmatched register/pool bytes remain
 assembly. A compile test explicitly rejects the contaminated `0x105ba` pool
 range. Context functions are neither exported nor counted.
 
+The [board strip writers](docs/research/2026-12-13-board-strips.md) at 0x26cb0
+and 0x26e18 add 692 bytes. The column and row loops now link with the
+redraw and cache in a single 3,088-byte C object.
+
 The [board redraw](docs/research/2026-12-13-board-redraw.md) at 0x26ff0
-adds 572 bytes. One ordinary C object now covers all 18 functions from
+adds 572 bytes. The original redraw unit covered all 18 functions from
 0x26f64 through the cache update, including both strip formats and the
-callback dispatcher. Independent tests still check the five ranges.
+callback dispatcher. Tests retain the five individual proofs.
 
 The [board cache update](docs/research/2026-12-13-board-cache.md) at 0x27862 reads
 the same VM register twice, stores the two halves and calls the redraw

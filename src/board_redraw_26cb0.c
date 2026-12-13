@@ -1,9 +1,8 @@
-/* rom: 0x26f64 len: 0x95c func: f_26f64 flags: -macsave=1 -optimize=1 -speed */
-/* Board redraw, tile queue, callbacks and cache. The final cache update
- * calls the current-bank wrapper at the start of the same unit.
- * See docs/research/2026-12-13-board-redraw.md.
- */
-struct field {
+/* rom: 0x26cb0 len: 0xc10 func: f_26cb0 flags: -macsave=1 -optimize=1 -speed */
+/* Board strip writers, redraw, tile queue, callbacks and cache.
+  * See docs/research/2026-12-13-board-strips.md.
+  */
+ struct field {
 	short w0;
 	short w2;
 	short w4;
@@ -107,6 +106,105 @@ struct animent *f_2722c(short, short, short *, short *);
 void f_26ff0(short, short, short);
 void f_26f64(short, int);
 void f_26faa(long, long, long, long);
+void f_26e18(short, struct animent *, struct rec104 *, short, short, short, short, short);
+void f_26cb0(short, struct rec104 *, short, short, short);
+
+/* Write one wrapping column, including two rows on each side. */
+void f_26cb0(short i, struct rec104 *l, short k, short px, short x)
+{
+    short row, remain;
+    struct animent *ae;
+    register long n;
+    long sy, y, count, ix;
+    long *dest, *base;
+
+    l->w86 = 1;
+    sy = (-l->l32[k] - 32) >> 4;
+    y = ((-l->l40[k] - 32) >> 4) + (-l->l80 >> 4);
+    count = g_60ad6a0[i].w16 ? 28 : 20;
+    if (count > 28) count = 28;
+    base = l->l4[k];
+    dest = base + ((x & 15) << 5);
+
+    for (n = -2; n < count + 2; n++, sy++, y++) {
+        ae = f_2722c(i, y, &row, &remain);
+        if (ae->a->flags & 0x100000) {
+            unsigned long *data = (unsigned long *)(ae->a + 1);
+            long *out;
+            data += row * (long)ae->a->w4;
+            ix = (long)px % ae->a->w4;
+            if (ix < 0) ix += ae->a->w4;
+            data += ix;
+            out = dest + (sy & 31);
+            *out = *data;
+        } else {
+            unsigned short *data = (unsigned short *)(ae->a + 1);
+            long *out;
+            data += row * (long)ae->a->w4;
+            ix = (long)px % ae->a->w4;
+            if (ix < 0) ix += ae->a->w4;
+            data += ix;
+            out = dest + (sy & 31);
+            *out = ae->a->flags | *data;
+        }
+    }
+}
+
+/* Write one wrapping row, including a tile on each side. */
+void f_26e18(short i, struct animent *ae, struct rec104 *l, short k,
+             short px, short row, short py, short x)
+{
+    short count;
+    long n, sx, ix, dx;
+    long x0, cx;
+    long *dest;
+    long *base;
+    long off;
+
+    l->w86 = 1;
+    base = l->l4[k];
+    off = py;
+    off &= 31;
+    count = g_60ad6a0[i].w16 ? 16 : 14;
+    if (count > 14) count = 14;
+    dest = base + off;
+    /* Inert SHC hint. Place the column mask before the x loads. */
+    if (0) count = 15;
+    x0 = x - 1;
+    sx = px - 1;
+
+    if (ae->a->flags & 0x100000) {
+        unsigned long *data = (unsigned long *)(ae->a + 1);
+        data += row * ae->a->w4;
+        cx = sx;
+        dx = x0;
+        for (n = -1; n < count + 1; n = n + 1, dx = dx + 1, cx = cx + 1) {
+            unsigned long *p = data;
+            long *out;
+            ix = cx % ae->a->w4;
+            if (ix < 0) ix += ae->a->w4;
+            p += ix;
+            out = dest + (dx & 15) * 32;
+            *out = *p;
+        }
+        /* Inert SHC hint. Keep the wide loop index separate from dx. */
+        if (0) {
+            if (dx) return;
+        }
+    } else {
+        unsigned short *data = (unsigned short *)(ae->a + 1) + row * ae->a->w4;
+        cx = sx;
+        for (n = -1; n < count + 1; n++, x0++, cx = cx + 1) {
+            unsigned short *p = data;
+            long *out;
+            ix = cx % ae->a->w4;
+            if (ix < 0) ix += ae->a->w4;
+            p += ix;
+            out = dest + (x0 & 15) * 32;
+            *out = ae->a->flags | *p;
+        }
+    }
+}
 
 void f_26f64(short i, int unused_mode)
 {
