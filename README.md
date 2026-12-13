@@ -350,6 +350,10 @@ three use only internal literals. Nearby unmatched register/pool bytes remain
 assembly. A compile test explicitly rejects the contaminated `0x105ba` pool
 range. Context functions are neither exported nor counted.
 
+The [board tile writer](docs/research/2026-12-13-board-tile-writer.md) at 0x274c0
+adds 478 bytes. The queue and its writer match the first 910 bytes of
+the unit. The dispatcher and pool keep their separate 74-byte proof.
+
 The [ranking-code generator](docs/research/2026-12-13-ranking-code-match.md) at 0x238fc
 packs player data into a ring of 16 nodes. The generator, the two rows
 of text drawn at 0x23e3e and their pool match all 1,548 bytes together.
@@ -404,11 +408,11 @@ independent exhaustive byte/event checks pass. Unmatched contextual routines
 remain excluded. Checkpoint16 coverage was121,750 / 200,698 bytes (60.66%), with131
 compiler/permuter tests passing and original ROM hashes unchanged.
 
-The board queue callback `27310`–`2733a` adds42 verified C bytes from a new
+At checkpoint 17 the board queue callback `27310`–`2733a` adds42 verified C bytes from a new
 genuine four-function reconstruction. Independent semantic traces and a fresh
 compiler review confirm the five full32-bit queue arguments and the call to
 original helper274c0. The producer, tile writer and dispatch context remain
-uncounted. Current coverage is121,792 / 200,698 bytes (60.68%), with133 tests
+uncounted at that checkpoint. Coverage was 121,792 / 200,698 bytes (60.68%), with133 tests
 passing, no skips, and all original ROM hashes unchanged. No verifier mode
 was added; literal100% remains unfinished.
 Checkpoint18 aligns the producer descriptor-address formal with the retained

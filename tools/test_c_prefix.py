@@ -574,8 +574,42 @@ class PrefixCompileTests(unittest.TestCase):
             self.run_case('savestats_211a2.c', 0x21170, 0x21206,
                           context_start=0x21170)
 
+    def test_complete_board_tile_writer(self):
+        for start, functions in [(0x27310, ['_f_274c0', '_f_27310', '_f_2733a']),
+                                 (0x274c0, ['_f_274c0'])]:
+            with self.subTest(start=hex(start)):
+                names, proof = self.run_case('board_tiles_27310.c', start, 0x2769e,
+                                            context_start=0x27310)
+                self.assertEqual(proof['functions'], functions)
+                self.assertTrue(set(functions) <= names)
+                self.assertNotIn('_f_2769e', names)
+                self.assertEqual(proof['kept_bytes'], 0x2769e - start)
+                self.assertEqual(proof['context_bytes'], 984)
+                self.assertEqual(proof['context_sha256'],
+                                 'ddbf5357f63ce0d5d0e80fd151fbd5ac9a15013397dce272fb77d2ecc03f5574')
+                self.assertEqual(proof['literal_dependencies'], [
+                    dict(pc=0x275b8, target=0x276dc, size=2, value='03ff'),
+                    dict(pc=0x275c0, target=0x276e0, size=4, value='060305c0'),
+                    dict(pc=0x275cc, target=0x276e0, size=4, value='060305c0')])
+                self.assertFalse(proof.get('tail_proofs'))
+
+    def test_board_tile_writer_rejects_decode_bounds_and_stride_changes(self):
+        for old, new, address in [
+                ('y = ((raw = it->y) & 0x200)', 'raw = it->y;\n        y = (raw & 0x200)', '0x27592'),
+                ('(unsigned short)it->y >> 10', '(unsigned short)it->y >> 9', '0x27513'),
+                ('xx <=', 'xx <', '0x27601'),
+                ('clip + 16', 'clip + 15', '0x2762f'),
+                ('tile++;', 'tile += 2;', '0x27667'),
+                ('n++, it++', 'n++, it += 2', '0x27683')]:
+            with self.subTest(old=old), self.assertRaisesRegex(
+                    PrefixError, 'differs from ROM at ' + address):
+                self.run_case('board_tiles_27310.c', 0x27310, 0x2769e, mutation=(old, new))
+        with self.assertRaisesRegex(PrefixError, 'contextual function boundaries'):
+            self.run_case('board_tiles_27310.c', 0x27310, 0x2769e,
+                          mutation=('(px & 15) << 5', '(px & 15) << 4'))
+
     def test_board_tile_callback_uses_real_queue_and_writer_context(self):
-        names, manifest = self.run_case('board_tile_callback_27310.c', 0x27310, 0x2733a,
+        names, manifest = self.run_case('fixtures/board_tile_callback_27310.c', 0x27310, 0x2733a,
                                         context_start=0x27310)
         self.assertEqual(manifest['functions'], ['_f_27310'])
         self.assertIn('_f_27310', names)
@@ -590,11 +624,11 @@ class PrefixCompileTests(unittest.TestCase):
         # long selector argument. Removing it shortens the compiled callback,
         # so the nominal 42-byte end is no longer a function boundary.
         with self.assertRaisesRegex(PrefixError, 'contextual function boundaries'):
-            self.run_case('board_tile_callback_27310.c', 0x27310, 0x2733a,
+            self.run_case('fixtures/board_tile_callback_27310.c', 0x27310, 0x2733a,
                           context_start=0x27310, mutation=(
                               '(short)(packed >> 16)', 'packed >> 16'))
         with self.assertRaisesRegex(PrefixError, 'differs from ROM'):
-            self.run_case('board_tile_callback_27310.c', 0x27310, 0x274c0,
+            self.run_case('fixtures/board_tile_callback_27310.c', 0x27310, 0x274c0,
                           context_start=0x27310)
 
     def test_board_queue_address_carrier_agrees_with_retained_vm_caller(self):
@@ -605,7 +639,7 @@ class PrefixCompileTests(unittest.TestCase):
         # Compile the genuine producer with its independently retained caller's
         # declaration. Equal ABI widths do not make incompatible C types valid.
         names, manifest = self.run_case(
-            'board_tile_callback_27310.c', 0x27310, 0x2733a,
+            'fixtures/board_tile_callback_27310.c', 0x27310, 0x2733a,
             context_start=0x27310,
             mutation=('void f_2733a(', declaration + '\nvoid f_2733a('))
         self.assertEqual(manifest['functions'], ['_f_27310'])

@@ -19,7 +19,7 @@ class NativeBoardQueueTests(unittest.TestCase):
         from elftools.elf.elffile import ELFFile
         with tempfile.TemporaryDirectory() as td:
             out=Path(td)/'kept.o'
-            self.compile(build.ROOT/'src/board_queue_2733a.c',out)
+            self.compile(build.ROOT/'src/fixtures/board_queue_2733a.c',out)
             kept=out.with_suffix('.prefix.bin').read_bytes()
             self.assertEqual(kept,build.fn.ROM[0x2733a:0x274c0])
             manifest=json.loads(out.with_suffix('.prefix.json').read_text())
@@ -45,7 +45,7 @@ class NativeBoardQueueTests(unittest.TestCase):
     def test_nested_record_expression_rejects_nine_byte_temporary_mismatch(self):
         import build
         from c_prefix import PrefixError
-        source=(build.ROOT/'src/board_queue_2733a.c').read_text()
+        source=(build.ROOT/'src/fixtures/board_queue_2733a.c').read_text()
         needle='    record = (struct rec104 *)((char *)g_60ad228 + (short)(f->a24[(short)cur] * 104));\n    k = record->w84;'
         self.assertEqual(source.count(needle),1)
         source=source.replace('    struct rec104 *record;\n','').replace(needle,

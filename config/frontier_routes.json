@@ -204,12 +204,15 @@
     },
     {
       "address": "0x274c0",
-      "state": "parked-arithmetic-semantics-until-counterexample",
+      "state": "accepted",
       "class": "tile-lifetime-hoisting-and-layout",
-      "evidence": "research/2026-10-10-tile-writer-semantics/REPORT.md",
-      "observation": "240 controlled ROM/candidate runs agree with independent ordered-store model, using real division helpers and no callee stubs. Wrong floor/clip/tile-increment models rejected24/40/19cases. Native478byte target still352diff; following dispatch2769c is2early.386queue bytes exact; context equals accepted cold build. Zero compiles. 2026-10-31: removing the draft's register short px (board_callback_dispatch context) lowers f_274c0 raw differences 424->407 but sizes it 480 vs ROM 478 (was 476), moving retained f_2769e: rejected (research/2026-10-31-board-noregister).",
+      "evidence": "docs/research/2026-12-13-board-tile-writer.md",
+      "observation": "The 478-byte writer matches with both coordinate sums inside the column loop. SHC hoists the row sum to r14 and preserves the clipped address calculation. Both reads in the sign tests and the named cell pointer restore the original register allocation.",
       "do_not_repeat": "Existing multiplication/shift, descriptor, staged-row families without changed native IR evidence; do not repeat sampled signed10bit/truncation/clip/count arithmetic as a new hypothesis.",
-      "next_question": "Find genuine source lifetime that suppresses unwanted row cache while preserving required32byte frame and original allocations; earlier staged-row control suppressed cache but changed frame/roots and failed. New source control requires changed definition-tree prediction."
+      "next_question": "Preserve the 32-byte frame, the three external literal loads and the callback entry at 0x2769e.",
+      "supporting_evidence": [
+        "research/2026-10-10-tile-writer-semantics/REPORT.md"
+      ]
     },
     {
       "address": "0x3c88",
@@ -404,10 +407,13 @@
     {
       "address": "0x2769e",
       "state": "accepted",
-      "evidence": "docs/research/2026-10-13-callback-dispatch-match.md",
-      "observation": "Exact74bytes with genuine27310context. Explicitelse/commonreturn introducesR2selection beforesecondtest, makingtestR1. Strictwholecallbackproof,304tests, independent513adversarialchecks; canonicalreport137546.",
-      "next_question": "Preserveaccepted74andpreceding432. Applymeasuredscratchhistorylesson onlywithnewgenuinegraph evidence; tilewriter478 remainsunmatched.",
-      "class": "shared-return-scratch-history-and-dynamic-callback-tail"
+      "evidence": "docs/research/2026-12-13-board-tile-writer.md",
+      "observation": "The existing independent dynamic callback proof covers the last 74 bytes of the exact 984-byte unit. The pool includes the mask and division helper used by the writer.",
+      "next_question": "Keep the whole dispatcher proof and validate the preceding 910 bytes together.",
+      "class": "shared-return-scratch-history-and-dynamic-callback-tail",
+      "supporting_evidence": [
+        "docs/research/2026-10-13-callback-dispatch-match.md"
+      ]
     },
     {
       "state": "accepted",

@@ -116,6 +116,10 @@ class NativeCallbackTests(unittest.TestCase):
             out=Path(td)/'kept.o';self.compile(build.ROOT/'src/board_callback_dispatch_2769e.c',out)
             self.assertEqual(out.with_suffix('.prefix.bin').read_bytes(),build.fn.ROM[0x2769e:0x276e8])
             self.assertEqual(out.with_suffix('.context.bin').read_bytes()[:432],build.fn.ROM[0x27310:0x274c0])
+            self.assertEqual(out.with_suffix('.context.bin').read_bytes(),build.fn.ROM[0x27310:0x276e8])
+            prefix = build.ROOT/'src/board_tiles_27310.c'
+            dispatcher = build.ROOT/'src/board_callback_dispatch_2769e.c'
+            self.assertEqual(prefix.read_text().splitlines()[1:], dispatcher.read_text().splitlines()[1:])
             proof=json.loads(out.with_suffix('.prefix.json').read_text())
             self.assertEqual(proof['functions'],['_f_2769e']);self.assertEqual(proof['literal_dependencies'],[])
             self.assertEqual(proof['callback_proofs'][0]['proof_kind'],'record_callback_tail')
