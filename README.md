@@ -1,13 +1,16 @@
 # TGM2+ matching decompilation
 
-I wanted to play TGM2+ natively on a Mac without MAME and keep it as
-close to the arcade game as possible. If a piece locks a frame early,
-did I mess something up or does the arcade game do that too?
+I wanted to see what I could do with TGM2+ once I had the source.
 
-I wanted a way to check. The C here matches 100% of the 200,698 SH-2
-code bytes in *Tetris: The Absolute The Grand Master 2 PLUS*. With the
-original data, I can rebuild both program ROMs byte for byte. I got
-the Mac port working too. That's a separate project.
+For example, when you hold left, how long does the game wait before
+it moves the piece again? How does that change as you level up?
+Now I can [look up the delay](src/f_2f68.c#L512-L530), change it
+and see how it feels.
+
+I went for a 100% match so I'd know I was starting with the arcade
+game. The C here matches all 200,698 bytes of SH-2 code in
+*Tetris: The Absolute The Grand Master 2 PLUS*. With the original
+data, I can rebuild both program ROMs byte for byte.
 
 ## What made it tricky
 
