@@ -185,9 +185,7 @@
 0x02e06c c    src/sprite_2e06c.c
 0x02e1b8 c    src/sound.c
 0x02fdd8 c    src/eeprom.c
-0x030880 asm
-0x030a44 c-range src/checksum_display_30a44.c
-0x030c2e c-range src/checksum_30c2e.c
+0x030880 c    src/checksum_30880.c
 0x030d40 asm
 0x03127c c    src/runtime_strncmp.c
 0x0312ba asm

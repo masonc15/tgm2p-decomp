@@ -18,8 +18,9 @@ class NativeChecksumDisplayTests(unittest.TestCase):
         import build
         from elftools.elf.elffile import ELFFile
         with tempfile.TemporaryDirectory() as td:
-            out=Path(td)/'kept.o';self.compile(build.ROOT/'src/checksum_display_30a44.c',out)
+            out=Path(td)/'kept.o';self.compile(build.ROOT/'src/checksum_30880.c',out)
             self.assertEqual(out.with_suffix('.prefix.bin').read_bytes(),build.fn.ROM[0x30a44:0x30c2e])
+            self.assertEqual(out.with_suffix('.context.bin').read_bytes(),build.fn.ROM[0x30880:0x30d40])
             manifest=json.loads(out.with_suffix('.prefix.json').read_text())
             self.assertEqual(manifest['functions'],['_f_30a44'])
             self.assertEqual(manifest['kept_bytes'],490)
@@ -41,7 +42,7 @@ class NativeChecksumDisplayTests(unittest.TestCase):
     def test_postincrement_rejects_wrong_setup_registers(self):
         import build
         from c_prefix import PrefixError
-        source=(build.ROOT/'src/checksum_display_30a44.c').read_text()
+        source=(build.ROOT/'src/checksum_30880.c').read_text()
         self.assertEqual(source.count('\tn = n + 1;'),1)
         source=source.replace('\tn = n + 1;','\tn++;')
         with tempfile.TemporaryDirectory() as td:

@@ -981,8 +981,33 @@ class PrefixCompileTests(unittest.TestCase):
                           mutation=('((short *)p)[0x314 / sizeof(short)]', 'p->pos[0]'),
                           context_start=0xf958)
 
+    def test_complete_rom_checksum_unit(self):
+        names, proof = self.run_case('checksum_30880.c', 0x30880, 0x30d40)
+        self.assertEqual(proof['functions'], ['_f_30c2e', '_f_30880', '_f_30a44'])
+        self.assertTrue(set(proof['functions']).issubset(names))
+        self.assertEqual(proof['kept_bytes'], 1216)
+        self.assertEqual(proof['context_bytes'], 1216)
+        self.assertEqual(proof['context_sha256'],
+                         'a1f02f777f012747aadb78b2a92dfa94f866fa73398c750ed73548f88fc8876c')
+        self.assertEqual(proof['literal_dependencies'], [])
+        self.assertFalse(proof.get('tail_proofs'))
+        self.assertFalse(proof.get('switch_proofs'))
+
+    def test_rom_checksum_rejects_sound_bank_and_comparison_changes(self):
+        for old, new, address in [
+                ('OPL_REG = 6;', 'OPL_REG = 7;', '0x308e3'),
+                ('0x400000', '0x400001', '0x309c7'),
+                ('0x20000;', '0x10000;', '0x30913'),
+                ('0x2405fff3', '0x2405fff4', '0x309db'),
+                ('g_60b19a8++', 'g_60b19a8--', '0x3095b'),
+                ('lo += word;', 'lo -= word;', '0x3096f'),
+                ('p->w6 != q->w6', 'p->w6 != q->w4', '0x309f7')]:
+            with self.subTest(old=old), self.assertRaisesRegex(
+                    PrefixError, 'differs from ROM at ' + address):
+                self.run_case('checksum_30880.c', 0x30880, 0x30d40, mutation=(old, new))
+
     def test_checksum_callback_middle_range_uses_genuine_context(self):
-        names, manifest = self.run_case('checksum_30c2e.c', 0x30c2e, 0x30d40, context_start=0x30880)
+        names, manifest = self.run_case('checksum_30880.c', 0x30c2e, 0x30d40, context_start=0x30880)
         self.assertEqual(manifest['functions'], ['_f_30c2e'])
         self.assertIn('_f_30c2e', names)
         self.assertNotIn('_f_30880', names)

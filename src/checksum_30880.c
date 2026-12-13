@@ -1,6 +1,5 @@
-/* rom: 0x30c2e len: 0x112 func: f_30c2e context-rom: 0x30880 flags: -macsave=1 -optimize=1 -speed */
-/* Retained checksum hexadecimal drawing routine30c2e–30d40.
- * Genuine f_30880/f_30a44 are unexported compiler context; both remain assembly. */
+/* rom: 0x30880 len: 0x4c0 func: f_30880 flags: -macsave=1 -optimize=1 -speed */
+/* Sound and banked ROM checksums, status display and hexadecimal digits. */
 struct chk {
 	unsigned short flags;
 	short w2;
@@ -30,15 +29,16 @@ int f_30880(void)
 {
 	struct chk *p;
 	struct chk *q;
-	unsigned long *r;
-	unsigned long n;
-	unsigned short i;
-	unsigned long v;
-	long j;
-	long k;
+	unsigned long *rom;
+	unsigned long bankCount;
+	unsigned long bytes;
+	unsigned long bank;
+	unsigned long word;
+	long index;
+	long samples;
 	unsigned long lo, hi;
 	int ok;
-	unsigned char c;
+	unsigned char sample;
 
 	if (g_60b19a0->flags != 0) {
 		if (g_60b19a0->flags & 0x8000) {
@@ -61,37 +61,45 @@ int f_30880(void)
 			f_2f3ec();
 			OPL_REG = 6;
 			g_60b19a4->w6 = 0;
-			for (k = 0x400000; k != 0; k--) {
+			for (samples = 0x400000; samples != 0; samples--) {
 				while (OPL_STAT & 1)
 					;
-				g_60b19a4->w6 += OPL_DATA;
+				sample = OPL_DATA;
+				g_60b19a4->w6 += sample;
 			}
 			f_2f3ec();
 			OPL_REG = 2;
 			f_2f3ec();
 			OPL_DATA = 0;
+		} else if (0) {
+			/* Discarded reset keeps the bank calculation in r1 without a store. */
+			g_60b19a4->w6 = 0;
 		} else {
-			hi = 0;
+			/* Convert megabits to bytes, then count 128 KiB banks. */
+			bytes = ((unsigned long)g_60b19a0->flags << 20) / 8;
+			bankCount = bytes / 0x20000;
 			lo = 0;
-			n = ((unsigned long)g_60b19a0->flags << 20) / 8 / 0x20000;
-			for (i = 0; i < n; i++) {
-				r = (unsigned long *)0x24060000;
+			hi = 0;
+			for (bank = 0; bank < bankCount; bank++) {
+				rom = (unsigned long *)0x24060000;
+				/* The bank selectors use byte writes as in f_780. */
 				if (g_60b19a8 & 0x100)
-					*(volatile unsigned char *)0x2405fff2 = ((g_60b19a8 & 0x300) >> 8) | 0x30;
-				*(volatile unsigned char *)0x2405fff3 = g_60b19a8++;
-				for (j = 0; j < 0x8000; j++) {
-					v = *r++;
-					hi += v >> 16;
-					lo += v;
+					*(unsigned char *)0x2405fff2 = ((g_60b19a8 & 0x300) >> 8) | 0x30;
+				*(unsigned char *)0x2405fff3 = g_60b19a8++;
+				for (index = 0; index < 0x8000; index++) {
+					word = *rom++;
+					hi += word >> 16;
+					lo += word;
 				}
 			}
 			g_60b19a4->w6 = lo + hi;
-			g_60b19a4->w4 = hi;
 			g_60b19a4->w2 = lo;
+			g_60b19a4->w4 = hi;
 		}
 		g_60b19a4++;
 		g_60b19a0++;
 	} else {
+		/* A zero flag ends the table. Compare all completed entries. */
 		p = ROM_TABLE;
 		q = g_60b1880;
 		ok = 1;
@@ -115,11 +123,13 @@ int f_30a44(void)
 	struct chk *q;
 	short n;
 	unsigned long y;
+	short initial;
 
 	p = ROM_TABLE;
-	n = 0;
 	q = g_60b1880;
-	y = 0;
+	initial = 0;
+	y = initial;
+	n = initial;
 	if (g_60b19a0 == 0) {
 		g_60b19a0 = ROM_TABLE;
 		g_60b19a4 = g_60b1880;
@@ -134,7 +144,7 @@ int f_30a44(void)
 			f_e490(56, y + 96, g_6035b48, 81, 0);
 			if (p->w6 == q->w6)
 				f_e490(130, y + 96, g_6035b50, 81, 0);
-			else if (q->w6 == 0)
+			else if (!q->w6)
 				f_e490(130, y + 96, g_6035b54, 81, 0);
 			else
 				f_e490(130, y + 96, g_6035b58, 10, 0);
@@ -143,29 +153,29 @@ int f_30a44(void)
 			f_30c2e(g_6035b28[n], y + 96, 92, 4, 1, 2, 81, 0);
 			if (p->w2 == q->w2)
 				f_e490(130, y + 96, g_6035b50, 81, 0);
-			else if (q->w6 == 0)
+			else if (!q->w6)
 				f_e490(130, y + 96, g_6035b54, 81, 0);
 			else
 				f_e490(130, y + 96, g_6035b58, 10, 0);
 			if (p->w4 == q->w4)
 				f_e490(162, y + 96, g_6035b50, 81, 0);
-			else if (q->w6 == 0)
+			else if (!q->w6)
 				f_e490(162, y + 96, g_6035b54, 81, 0);
 			else
 				f_e490(162, y + 96, g_6035b58, 10, 0);
 		}
 		y += 12;
 		p++;
-		n++;
+		n = n + 1;
 		q++;
 	}
 	f_2c3d8(127);
-	if (g_60b19a0->flags == 0) {
-		if (g_60b19ac)
-			g_60b19ac--;
-		else
-			return 0;
-	}
+	if (g_60b19a0->flags != 0)
+		return 1;
+	if (g_60b19ac)
+		g_60b19ac--;
+	else
+		return 0;
 	return 1;
 }
 

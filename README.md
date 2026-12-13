@@ -113,7 +113,6 @@ These are historical drafts in `tools/shc_probe/cases/wip/`, not a current cover
 
 - **The medal icon draw at `0x216d0` (99.3%, `medal_216d0.c`).** Code and registers match; only its first two pool words are swapped (the ROM has `d_3b55c` before `d_3b58c`). About 25 placements of the table pointer failed.
 - **`f_191a4` (91.4%, `playfield_1913c.c`).** Structure exact; `g_607c5d8`'s address and `v` swap `r11`/`r12`, and the tail call goes through `r3` instead of `r2`. About 60 variants failed; moving the unlink code into a `#pragma inline` helper fixes the allocation but adds a `mov r13,r5`.
-- **The checksum test screen at `0x30880` (81.3%, `chk_30880.c`).** `f_30c2e` matches; `f_30880` differs only in register allocation in its ROM-sum loop, and `f_30a44` probably can't settle until it does. About 250 variants failed.
 - **The board clear at `0x278c0` (`board_278c0.c`), the board update at `0x27b50` (`board_27b50.c`) and the list shuffle at `0x21d94` (`shuffle_21d94.c`).** All held back by register allocation.
 - **`f_1c200` (99.4%, `item_1c200.c`).** Four instructions in case 2's random-column loop swap `r2`/`r3`.
 - **More script ops at `0xf200` (`vm_f200.c`).** `f_f200` is at 93.2%, with the sprite-result and zero temporaries swapped between `r5` and `r6`. `f_f29a` needs more than stack-slot reordering, and `f_f3a2` is still a stub in this draft. The empty handlers at `0xf4dc`–`0xf518` are linked separately. The old `vm_f958.c` and `vm_fdd8.c` drafts are superseded by `src/hud_f958.c`, which covers `0xf958`–`0x100a4`.
@@ -279,7 +278,6 @@ Other verified spans use the unchanged range checks:
 | `src/gfxblend_2af5e.c` | `0x2af5e`–`0x2afc0` | 98 | `0x2ac4c` |
 | `src/board_setters_2774a.c` | `0x276e8`–`0x27862` | 378 | `0x276e8` |
 | `src/savestats_211a2.c` | `0x211a2`–`0x21206` | 100 | `0x21170` |
-| `src/checksum_30c2e.c` | `0x30c2e`–`0x30d40` | 274 | `0x30880` |
 | `src/hud_ranges_f958.c` | `0x103d0`–`0x1050e` | 318 | `0xf958` |
 | `src/hud_ranges_f958.c` | `0x1050e`–`0x105ba` | 172 | `0xf958` |
 | `src/hud_ranges_f958.c` | `0x105ba`–`0x1065e` | 164 | `0xf958` |
@@ -340,12 +338,10 @@ excluded, including the setup body whose compiler entry is still four bytes
 after its nominal ROM address. This suffix passes default verification with
 no external literal dependencies or tail-proof opt-in.
 
-The 274-byte hexadecimal checksum drawing routine at `0x30c2e` passes default
-verification with complete checksum screen/update context. A standalone helper
-compiles to246 bytes and differs; its genuine predecessors are needed for
-the actual274-byte body and pool. Only the drawing function is exported.
-The preceding942 context bytes remain assembly. No runtime-exception bytes,
-tail-proof settings or denominator changes are involved.
+The [ROM checksum screen](docs/research/2026-12-12-rom-checksum-match.md) now links all 1,216 bytes as one
+C object. The 452-byte sound and bank reader at 0x30880 precedes the
+490-byte status display and 274-byte hexadecimal renderer. The display
+test still verifies its 13 literal dependencies separately.
 
 Four HUD ranges add 2,318 bytes using the complete genuine 25-function context
 at `0xf958`. Every original ELF function entry has its nominal ROM address.

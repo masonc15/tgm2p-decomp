@@ -11,4 +11,3 @@
 0x0274c0 0x02769e c-nonmatching src/nonmatching/board_queue_274c0.c
 0x027862 0x0278c0 c-nonmatching src/nonmatching/board_setters_27862.c
 0x02ac4c 0x02af5e c-nonmatching src/nonmatching/gfx_2ac4c.c
-0x030880 0x030a44 c-nonmatching src/nonmatching/checksum_30880.c
