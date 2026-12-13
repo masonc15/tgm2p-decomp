@@ -102,12 +102,15 @@
     },
     {
       "address": "0x26264",
-      "state": "parked-discarded-read",
-      "evidence": "docs/research/2026-10-03-shc-read-scheduling.md",
-      "observation": "Archived native evidence traces ordinary unused load deletion in SHCMDL. Volatile control survives but imposes scheduling barrier inconsistent with ROM multiply straddling the read. Revisionsr10/r31 do not fix it.",
-      "do_not_repeat": "Unused result spelling/storage, dead consumers, volatile read/member forms, or already testedr10/r31 revisions.",
-      "next_question": "Identify a target-backed genuine use removed only after MDL, preserving the original interleaved read schedule; absent that, choose another owner.",
-      "class": "optimizer-deletion-and-scheduling"
+      "state": "accepted",
+      "evidence": "docs/research/2026-12-13-first-slot.md",
+      "observation": "The 182-byte animation setup matches. A qualified board view and an address-of expression retain the observed first slot read without disrupting the second multiply. All 15 entries now match in one 3456-byte object.",
+      "do_not_repeat": "A plain unused word is dropped. A direct volatile load with no address-of expression disrupts scheduling.",
+      "next_question": "Preserve the read at 0x262cc, both multiply boundaries and the five pool references.",
+      "class": "optimizer-deletion-and-scheduling",
+      "supporting_evidence": [
+        "docs/research/2026-10-03-shc-read-scheduling.md"
+      ]
     },
     {
       "address": "0x7658",

@@ -377,6 +377,59 @@ class PrefixCompileTests(unittest.TestCase):
         with self.assertRaisesRegex(PrefixError, 'differs from ROM'):
             run(shared_pool=bounds, mutation=('\tf_3036e();', '\tf_2f36e();'))
 
+    def test_complete_board_and_cross_range_reads(self):
+        import build
+        import hashlib
+        src = 'board_255dc.c'
+        roots = [0x255dc, 0x25658, 0x257f8, 0x25806, 0x25938, 0x259bc, 0x259ea,
+                 0x25f6e, 0x25fde, 0x26098, 0x26156, 0x2616a, 0x2622c, 0x26264, 0x2631a]
+        names, full = self.run_case(src, 0x255dc, 0x2635c)
+        self.assertEqual(set(full['functions']), {f'_f_{addr:x}' for addr in roots})
+        self.assertTrue(set(full['functions']) <= names)
+        self.assertEqual((full['kept_bytes'], full['context_bytes']), (3456, 3456))
+        self.assertEqual(full['prefix_sha256'],
+                         '1adabfc85758c5e0e91c508a502a21105866e5bb483c382840b44498559e4df2')
+        self.assertEqual(full['literal_dependencies'], [])
+        for start, end, reads in [
+                (0x255dc, 0x259ea, [(0x2593c, 0x25a74, 2), (0x2593e, 0x25a70, 2),
+                                    (0x25940, 0x25a78, 4), (0x25944, 0x25a72, 2),
+                                    (0x259bc, 0x25a7c, 4), (0x259c6, 0x25a80, 4),
+                                    (0x259c8, 0x25a8c, 4), (0x259d0, 0x25a88, 4),
+                                    (0x259d4, 0x25a84, 4)]),
+                (0x25f6e, 0x26264, [(0x26238, 0x26354, 4)]),
+                (0x26264, 0x2631a, [(0x2626c, 0x26352, 2), (0x26270, 0x26358, 4),
+                                    (0x262b4, 0x26352, 2), (0x262bc, 0x26358, 4),
+                                    (0x262c0, 0x26354, 4)]),
+                (0x2631a, 0x2635c, [])]:
+            with self.subTest(start=hex(start)):
+                _, part = self.run_case(src, start, end, context_start=0x255dc)
+                self.assertEqual(set(part['functions']),
+                                 {f'_f_{addr:x}' for addr in roots if start <= addr < end})
+                self.assertEqual(part['kept_bytes'], end - start)
+                self.assertEqual(part['context_sha256'], full['prefix_sha256'])
+                self.assertEqual(part['prefix_sha256'],
+                                 hashlib.sha256(build.fn.ROM[start:end]).hexdigest())
+                self.assertEqual(part['literal_dependencies'], [
+                    dict(pc=pc, target=target, size=size, value=build.fn.ROM[target:target+size].hex())
+                    for pc, target, size in reads])
+
+    def test_board_rejects_changed_slot_read_cursor_or_duration(self):
+        deletion = ('first_slot = *&f->a24[0];', '')
+        with self.assertRaisesRegex(PrefixError, 'compiled context shorter than prefix'):
+            self.run_case('board_255dc.c', 0x255dc, 0x2635c, mutation=deletion)
+        with self.assertRaisesRegex(PrefixError, 'differs from ROM at 0x26239'):
+            self.run_case('board_255dc.c', 0x25f6e, 0x26264, context_start=0x255dc,
+                          mutation=deletion)
+        for old, new, address in [
+                ('first_slot = *&f->a24[0];', 'first_slot = f->a24[0];', 0x262b2),
+                ('first_slot = *&f->a24[0];', 'first_slot = *&f->a56[0];', 0x262bf),
+                ('e = ae;\n\tg_60ad228[id].l20 = 0;',
+                 'g_60ad228[id].l20 = 0;\n\te = ae;', 0x262d8),
+                ('e->a->w6 * e->n;', 'e->a->w4 * e->n;', 0x262e7)]:
+            with self.subTest(old=old), self.assertRaisesRegex(
+                    PrefixError, f'differs from ROM at {address:#x}'):
+                self.run_case('board_255dc.c', 0x255dc, 0x2635c, mutation=(old, new))
+
     def test_shuffle_whole_unit_and_pool_ownership(self):
         names, full = self.run_case('shuffle_21d94.c', 0x21d94, 0x2261c)
         self.assertEqual(full['functions'], ['_f_21d94', '_f_225e4'])

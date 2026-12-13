@@ -1,6 +1,4 @@
-/* rom: 0x255dc len: 0x40e func: f_255dc context-rom: 0x255dc flags: -macsave=1 -optimize=1 -speed */
-/* Retained C: prefix 0x255dc-0x259ea; middle ranges 0x25f6e-0x26264
- * and 0x2631a-0x2635c. f_259ea/f_26264 remain unlinked compiler context. */
+/* rom: 0x255dc len: 0xd80 func: f_255dc flags: -macsave=1 -optimize=1 -speed */
 struct field {
 	short w0;
 	short w2;
@@ -101,7 +99,6 @@ void f_26ff0(short, short, short);
 void f_26f64(short, int, long *);
 void f_274c0(short, short, short, long, long, long);
 void f_27310();
-extern int g_dummy;
 
 
 void f_255dc(short i)
@@ -216,16 +213,14 @@ void f_259bc(void)
 	g_6064350[g_606434c++].fn = (long)f_259ea;
 }
 
-/* CONTEXT ONLY until f_25f6e. Not linked, not counted as matched C.
- * f_259ea has temp-register swaps in two of its field blocks and f_26264
- * needs an unused word load; the functions after them supply the pool. */
+/* The chained assignments in fields 1 and 3 let SHC coalesce the copies. */
 void f_259ea(void)
 {
 	register short k;
 	struct rec104 *r13;
 	struct field *f;
 	struct rec104 *r11;
-	short old;
+	register short old;
 	char o0, f0, f1;
 	int o1, o2, o3;
 
@@ -263,8 +258,7 @@ void f_259ea(void)
 	if (f->w0 == 1 && f->a24[k] >= 0) {
 		r11 = &g_60ad228[f->w8];
 		r13 = &g_60ad228[f->a24[k]];
-		k = r13->w84;
-		old = k;
+		old = k = r13->w84;
 		if (r13->w86) {
 			r13->w84 = (old + 1) & 1;
 			r13->w86 = 0;
@@ -319,8 +313,7 @@ void f_259ea(void)
 	if (f->w0 == 1 && f->a24[k] >= 0) {
 		r11 = &g_60ad228[f->w8];
 		r13 = &g_60ad228[f->a24[k]];
-		k = r13->w84;
-		old = k;
+		old = k = r13->w84;
 		if (r13->w86) {
 			r13->w84 = (old + 1) & 1;
 			r13->w86 = 0;
@@ -350,7 +343,6 @@ void f_259ea(void)
 	*(char *)0x2405ffff = f1;
 }
 
-/* Verified middle range 0x25f6e-0x26264 begins here. */
 short f_25f6e(void)
 {
 	int i;
@@ -454,29 +446,27 @@ short f_26264(short i, struct animent *ae)
 {
 	short id;
 	struct animent *e;
-	short x;
-	struct field *f;
-	short *p;
-	char *b;
-	int k;
+	short first_slot;
+	const volatile struct field *f;
+
 	if (g_60ad6a0[i].a24[g_60ad6a0[i].w6] < 0)
 		id = g_60ad6a0[i].a24[g_60ad6a0[i].w6] = f_26098();
 	else
 		id = g_60ad6a0[i].a24[g_60ad6a0[i].w6];
 	f = &g_60ad6a0[i];
-	p = f->a24;
-	x = *p;
-	if (0) f->a24[3] = x;
+	/* The ROM reads the first slot at 0x262cc and discards it. Taking
+	 * its address before the read preserves the SHC multiply schedule. */
+	first_slot = *&f->a24[0];
 	g_60ad228[id].ae = ae;
+	e = ae;
 	g_60ad228[id].l20 = 0;
-	for (e = ae; e->a; e++)
+	for (; e->a; e++)
 		g_60ad228[id].l20 += e->a->w6 * e->n;
 	g_60ad228[id].l76 = 0;
 	g_60ad228[id].l80 = 0;
 	return id;
 }
 
-/* Verified middle range 0x2631a-0x2635c begins here. */
 void f_2631a(short i, struct animent *ae, long dx, long dy)
 {
 	short id = f_26264(i, ae);

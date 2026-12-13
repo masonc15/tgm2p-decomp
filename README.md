@@ -350,6 +350,10 @@ three use only internal literals. Nearby unmatched register/pool bytes remain
 assembly. A compile test explicitly rejects the contaminated `0x105ba` pool
 range. Context functions are neither exported nor counted.
 
+The [first board slot read](docs/research/2026-12-13-first-slot.md) at 0x262cc
+completes the 182-byte animation initializer. All 15 functions from
+0x255dc to 0x2635c now match in one 3,456-byte C object.
+
 The [list shuffle](docs/research/2026-12-13-list-shuffle.md) at 0x21d94
 adds 2,162 bytes. The 2,128-byte producer, its 22-byte copy helper and their
 34-byte literal pool match in one ordinary C object.

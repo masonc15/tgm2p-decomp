@@ -7,6 +7,14 @@ import unittest
 
 @unittest.skipUnless(os.environ.get('PREFIX_COMPILE_TESTS') == '1', 'real compiler tests opt in')
 class NativeBoardUpdateTests(unittest.TestCase):
+    def update_context(self):
+        """Rebuild the original eight-entry context from the unified source."""
+        import build
+        source = (build.ROOT/'src/board_255dc.c').read_text()
+        boundary = 'void f_25fde(short i)'
+        self.assertEqual(source.count(boundary), 1)
+        return source.split(boundary)[0]
+
     def compile(self, src, out):
         import build
         from c_prefix import compile_prefix
@@ -19,7 +27,9 @@ class NativeBoardUpdateTests(unittest.TestCase):
         from elftools.elf.elffile import ELFFile
         with tempfile.TemporaryDirectory() as td:
             out = Path(td)/'kept.o'
-            self.compile(build.ROOT/'src/board_update_259ea.c', out)
+            src = Path(td)/'update.c'
+            src.write_text(self.update_context())
+            self.compile(src, out)
             kept = out.with_suffix('.prefix.bin').read_bytes()
             self.assertEqual(kept, build.fn.ROM[0x259ea:0x25f6e])
             manifest = json.loads(out.with_suffix('.prefix.json').read_text())
@@ -51,7 +61,7 @@ class NativeBoardUpdateTests(unittest.TestCase):
     def test_separate_copy_rejects_four_byte_register_mismatch(self):
         import build
         from c_prefix import PrefixError
-        source = (build.ROOT/'src/board_update_259ea.c').read_text()
+        source = self.update_context()
         needle = 'old = k = r13->w84;'
         self.assertEqual(source.count(needle), 2)
         left, right = source.rsplit(needle, 1)

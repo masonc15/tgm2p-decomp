@@ -148,11 +148,7 @@
 0x0251cc c-range src/objfile_248a8.c
 0x02521e c-range src/objfile_248a8.c
 0x02528c c    src/objpool_2528c.c
-0x0255dc c-prefix src/board_255dc.c
-0x0259ea c-range src/board_update_259ea.c
-0x025f6e c-range src/board_255dc.c
-0x026264 asm
-0x02631a c-range src/board_255dc.c
+0x0255dc c    src/board_255dc.c
 0x02635c c    src/board_2635c.c
 0x02657c c    src/board_redraw_2657c.c
 0x0278c0 c-range src/board_clear_278c0.c
