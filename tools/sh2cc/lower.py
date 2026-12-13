@@ -5,6 +5,7 @@ from dataclasses import dataclass
 
 from pycparser import c_ast as A
 
+from .division import division_node, emit_division
 from .expressions import Expressions, Value
 from .frontend import name_of
 from .target import GPR, ZERO, Entry, Machine, Registers
@@ -48,12 +49,18 @@ class Function(Expressions):
             require(isinstance(decl, A.Decl) and decl.name, "unnamed parameter", decl)
             ty = self.unit.types.get(decl)
             require(ty.size in (1, 2, 4), "invalid argument width", decl)
-            reg = self.regs.take(GPR[4 + pos])
+            first = 0 if self.unit.mode.regparm else 4
+            reg = self.regs.take(GPR[first + pos])
             self.vars[decl.name] = Value(ty, reg)
             self.code.narrow(ty.size, ty.signed, reg, reg)
 
     def generate(self):
         self.parameters()
+        if self.unit.mode.regparm:
+            from .leaf import compile_leaf
+
+            require(not self.startup and not self.irq, "separate calling conventions required")
+            return compile_leaf(self)
         ends = self.stmt(self.f.body, last=True)
         require(not self.refs - self.defined, "undefined label", self.f)
         if self.startup:
@@ -226,7 +233,21 @@ class Function(Expressions):
             if node.expr:
                 require(self.ret != VOID, "return value in void function", node)
                 with self.regs.scratch():
-                    self.assign_reg(Value(self.ret, ZERO), node.expr)
+                    expr = node.expr
+                    cast = self.unit.types.get(expr.to_type) if isinstance(expr, A.Cast) else None
+                    if self.ret.integer and self.ret.size == 4 and division_node(expr):
+                        emit_division(self, expr, ZERO, last_use=True)
+                    elif (
+                        self.ret.integer
+                        and self.ret.size == 4
+                        and cast
+                        and cast.integer
+                        and cast.size == 4
+                        and division_node(expr.expr)
+                    ):
+                        emit_division(self, expr.expr, ZERO, last_use=True, cast=cast)
+                    else:
+                        self.assign_reg(Value(self.ret, ZERO), expr)
             else:
                 require(self.ret == VOID, "expected a return value", node)
             if not last:

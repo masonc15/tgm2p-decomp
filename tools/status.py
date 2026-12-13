@@ -22,7 +22,6 @@ sys.path.insert(0, str(ROOT / "tools"))
 import toolchain  # noqa: E402
 
 TOTAL = 200698
-TARGET = 199060  # every non-exempt byte; see RUNTIME_EXCEPTIONS.md
 
 
 def git(*args):
@@ -50,7 +49,7 @@ def main():
         stale = newest([ROOT / "splits.txt", *(ROOT / "src").glob("*.c")]) > report.stat().st_mtime
         print(f"\ncoverage  {c:,} / {TOTAL:,} C bytes = {100 * c / TOTAL:.4f}%"
               f"{'   (report older than src/ or splits.txt: run make report)' if stale else ''}")
-        print(f"remaining {TARGET - c:,} non-exempt bytes to the {TARGET:,}-byte goal ({100 * TARGET / TOTAL:.4f}%)")
+        print(f"remaining {TOTAL - c:,} bytes to full matching C")
         print(f"functions {m.get('matched_functions')}/{m.get('total_functions')}   units {m.get('complete_units')}/{m.get('total_units')} complete (objdiff report counts)")
     else:
         print("\nno build/report.json yet: run make split check report")
@@ -59,14 +58,17 @@ def main():
     if not frontier.exists():
         print("no build/frontier.json yet: run make status")
         return
-    queue = json.loads(frontier.read_text())["queue"]
-    queue.sort(key=lambda r: -r["unresolved_bytes"])
+    summary = json.loads(frontier.read_text())
+    print(f"unresolved {summary['unresolved_nonexempt_bytes']:,} non-exempt bytes, "
+          f"{summary['approved_asm_bytes']:,} runtime bytes")
+    queue = summary["queue"]
+    queue.sort(key=lambda r: -r["asm_bytes"])
     print(f"\n{len(queue)} unresolved ranges; largest {min(args.top, len(queue))}"
           " (hypotheses: config/frontier_routes.json, evidence paths below):")
     for r in queue[: args.top]:
         hyps = r.get("hypotheses", [])
         states = ", ".join(sorted({h.get("state", "?") for h in hyps})) or "no recorded hypothesis"
-        print(f"  {r['start']}-{r['end']} {r['unresolved_bytes']:6,} B  {states}")
+        print(f"  {r['start']}-{r['end']} {r['asm_bytes']:6,} B  {states}")
         for h in hyps[:1]:
             if h.get("evidence"):
                 print(f"      evidence: {h['evidence']}")

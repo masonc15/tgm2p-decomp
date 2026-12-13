@@ -1,4 +1,4 @@
-# sh2cc 1.0.0
+# sh2cc 1.1.0
 
 This project includes a small freestanding C compiler for big-endian SH-2.
 It is a new implementation developed during reconstruction. Its scheduling,
@@ -69,7 +69,21 @@ diagnostic. Use the stock compiler for ordinary game units.
   self-XOR for zero, and `--save-pair` includes R0 and R1 in the interrupt
   save set. The command line and pragmas are checked independently.
 
+* The private leaf ABI (`--regparm`) places the first arguments in R0
+  through R3, returns through R0 and preserves R2 through R15.
+  `leaf.py` schedules the stack saves needed along each return path.
+  `division.py` handles integer quotient and remainder operations.
+  Signed widening of a machine word followed by division and conversion
+  to a machine word is supported when both operands fit in signed words.
+  See the [arithmetic checks](research/2026-12-13-runtime-division.md).
+
 ## Changes
+
+### 1.1.0 · 2026-12-13
+
+Add signed and unsigned integer division, remainder, a register-argument ABI,
+path-specific saves and delayed returns. Add independent arithmetic and
+runtime accounting checks. The original boot bytes remain unchanged.
 
 ### 1.0.0 · 2026-12-13
 

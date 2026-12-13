@@ -8,8 +8,9 @@ the methods adopted on 2026-10-10. Generate the current work queue with
 
 A matching-decompilation effort for *Tetris: The Absolute – The Grand Master 2 Plus* (Arika, 2000), the Psikyo PS5V2 arcade board version. The target is the 1 MB big-endian SH-2 program held in `2b.u21` + `1b.u22`. ROMs are not included; `roms` is a symlink you point at your own verified set (`mame -verifyroms tgm2p` should say it's good).
 
-The [boot ROM reconstruction](docs/research/2026-12-13-boot.md) uses
-[sh2cc 1.0.0](docs/SH2CC.md), a separate C compiler developed for this project.
+The [boot ROM](docs/research/2026-12-13-boot.md) and
+[division helpers](docs/research/2026-12-13-runtime-division.md) use
+[sh2cc 1.1.0](docs/SH2CC.md), a separate C compiler developed for this project.
 Its source, hashes, negative tests and independent GCC execution check are
 included. The SHC version evidence below concerns the original game code.
 

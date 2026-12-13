@@ -107,11 +107,13 @@ class Registers:
         self.bound = self.permanent.copy()
         self.busy = set()
         self.touched = set()
+        self.order = GPR
 
     def take(self, reg=None, *, temporary=False, avoid=()):
         if reg is None:
             reg = next(
-                (r for r in GPR if r not in self.busy and r not in self.bound and r not in avoid), None
+                (r for r in self.order if r not in self.busy and r not in self.bound and r not in avoid),
+                None,
             )
         require(reg is not None, "out of registers")
         require(

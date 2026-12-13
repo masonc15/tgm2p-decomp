@@ -4,6 +4,7 @@ from dataclasses import dataclass
 
 from pycparser import c_ast as A
 
+from .division import division_node, emit_division
 from .frontend import name_of
 from .target import GPR, SP, ZERO, imm, indexed, indirect, move_op
 from .typesys import INT, UINT, VOID, CType, Diagnostic, Ref, require, usual
@@ -212,8 +213,12 @@ class Expressions:
             return self.load(self.location(node), into, discard)
         if isinstance(node, A.ArrayRef):
             return self.load(self.location(node), into, discard)
+        if division_node(node):
+            return emit_division(self, node, into)
         if isinstance(node, A.Cast):
             ty = self.unit.types.get(node.to_type)
+            if division_node(node.expr) and ty.integer and ty.size == 4:
+                return emit_division(self, node.expr, into, cast=ty)
             if ty == VOID:
                 require(discard, "void value", node)
                 return self.read(node.expr, discard=True)
@@ -330,7 +335,7 @@ class Expressions:
             self.code.emit("bt" if sense else "bf", label)
 
     def is_zero(self, reg):
-        if reg == ZERO:
+        if reg == ZERO and not self.unit.mode.regparm:
             self.code.emit("cmp/eq", imm(0), reg)
         else:
             self.code.emit("tst", reg, reg)

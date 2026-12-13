@@ -29,6 +29,7 @@ class Mode:
     fixed: tuple = ()
     clear_by_xor: bool = False
     preserve_pair: bool = False
+    regparm: bool = False
 
 
 def clean(source):

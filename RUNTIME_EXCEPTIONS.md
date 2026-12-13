@@ -1,10 +1,17 @@
 # Compiler runtime exceptions
 
-Colin approved explicit compiler-runtime assembly exceptions during the coverage work. The completion criterion is matching C for every non-exempt code byte, with the original ROMs still byte-identical. This replaces the literal 100% C requirement; it does not change how coverage is measured. Colin explicitly reconfirmed these exceptions after the resumed goal again requested literal 100%. No other assembly is exempt.
+The original 1,638-byte exception budget remains fixed. Full matching C
+requires every byte of both ranges to be verified from source. The build
+and frontier check each conversion against the [runtime proof](tools/runtime_proof.py).
+Assembly still counts as assembly in the 200,698-byte denominator.
 
-The existing report denominator stays **200,698 bytes**. Exempt assembly stays assembly and remains incomplete in the report. Do not wrap it in C, alter completeness flags, reclassify it as data, or remove it from the denominator.
+| ROM interval | Bytes | Current status |
+|---|---:|---|
+| [0x030d40, 0x03106c) | 812 | [Verified C](docs/research/2026-12-13-runtime-division.md) |
+| [0x03106c, 0x03127c) | 528 | Runtime assembly |
+| [0x0312ba, 0x0313e4) | 298 | Runtime assembly |
 
-## Boundaries
+## Original boundaries
 
 ROM ranges are half-open:
 

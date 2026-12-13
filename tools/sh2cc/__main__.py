@@ -15,8 +15,9 @@ def main():
     ap.add_argument("--reserve", type=int, nargs="*", choices=range(15), default=[])
     ap.add_argument("--clear-xor", action="store_true")
     ap.add_argument("--save-pair", action="store_true")
+    ap.add_argument("--regparm", action="store_true", help="arguments in r0..r3, preserve r2..r15")
     opt = ap.parse_args()
-    mode = Mode(tuple(GPR[i] for i in opt.reserve), opt.clear_xor, opt.save_pair)
+    mode = Mode(tuple(GPR[i] for i in opt.reserve), opt.clear_xor, opt.save_pair, opt.regparm)
     try:
         result = Unit(sys.stdin.read(), mode).translate()
     except (ParseError, Diagnostic) as e:

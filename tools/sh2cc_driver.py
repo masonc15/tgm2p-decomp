@@ -21,8 +21,8 @@ parser = find_spec("pycparser")
 if parser is None or parser.origin is None:
     raise SystemExit("install the pinned C parser from tools/sh2cc/requirements.txt")
 PARSER = Path(parser.origin).resolve().parent
-VERSION = "1.0.0"
-PIN_SHA256 = "12cb04773816bdc6f49ded26d59ca9b575d7e9c8df2ec4405c02c9cb1785c6b0"
+VERSION = "1.1.0"
+PIN_SHA256 = "4672fbcce7349fa36f1b986cf0ff12df3193f27ef29b54635cca570c951f61c5"
 
 
 def stage(name, directory, pins, scratch):

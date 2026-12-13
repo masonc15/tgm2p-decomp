@@ -30,3 +30,8 @@ eeprom_read             0x0304ec
 eeprom_read_block       0x03068c
 eeprom_write            0x0306d8
 eeprom_write_block      0x030844
+_divls                  0x030d40
+_divlu                  0x030df4
+_divws                  0x030e9c
+_modls                  0x030eec
+_modlu                  0x030fb4

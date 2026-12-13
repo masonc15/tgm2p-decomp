@@ -14,6 +14,7 @@ import re
 import build
 import cuts
 import fn
+import runtime_proof
 
 ROOT = Path(__file__).resolve().parents[1]
 EXEMPT = [(0x30d40, 0x3127c), (0x312ba, 0x313e4)]
@@ -55,14 +56,19 @@ def generate():
                  "route": "review-boundaries-and-real-context"}
         entry["hypotheses"] = [r for r in routes["targets"] if a <= int(r["address"], 0) < b]
         queue.append(entry)
-    if total != 200698 or exempt != 1638 or done + remaining + exempt != total:
+    # Preserve both original exception ranges. Only an independently pinned
+    # object with every reviewed entry and relocation can retire its bytes.
+    proven = runtime_proof.verify(segments, fn.ROM)
+    if (total != 200698 or exempt + proven != 1638 or done + remaining + exempt != total
+            or done - proven + remaining != 199060):
         raise ValueError("coverage partition or approved exceptions drifted")
     return {"schema": 1, "scope": "source-map routing only; not a fresh exactness verdict",
             "program_sha256": hashlib.sha256(fn.ROM).hexdigest(),
             "splits_sha256": hashlib.sha256((ROOT / "splits.txt").read_bytes()).hexdigest(),
             "c_bytes": done, "total_bytes": total, "percent": 100 * done / total,
             "unresolved_nonexempt_bytes": remaining, "approved_asm_bytes": exempt,
-            "completion_c_bytes": total - exempt,
+            "verified_runtime_c_bytes": proven, "original_runtime_bytes": 1638,
+            "nonexempt_goal_bytes": 199060, "completion_c_bytes": total,
             "experiment_policy": routes["experiment_policy"], "queue": queue}
 
 
