@@ -1,9 +1,6 @@
 /* rom: 0xee9c len: 0x68 func: f_ee9c context-rom: 0xec0c flags: -macsave=1 -optimize=1 -speed */
-/* Only EE9C-EF04 is retained: five complete functions, 104 bytes. The
- * preceding 656 bytes provide compiler context and remain assembly.
- * done increments at most once per row across three rows (range 0..3).
- * The sprite word accesses use the same signed-short field, stride 64,
- * offset 26, as struct spr.x1a. No context bytes receive C credit. */
+/* Historical fixture for the five-command range checks in test_vm_tail.py.
+ * The build uses the complete six-command unit in vm_ec0c.c. */
 struct vm {
 	char pad0[0x80];
 	long regs[4];              /* 0x80 */

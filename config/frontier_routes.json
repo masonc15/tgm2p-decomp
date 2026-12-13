@@ -514,10 +514,13 @@
     },
     {
       "address": "0xec0c",
-      "state": "parked-until-new-storage-producer-evidence",
-      "evidence": "research/2026-10-13-frontier-small-owner-inventory/REPORT.md",
-      "observation": "Genuine whole context exists; prior storage, letter-lifetime, row-cache, addition/subtraction and result-reuse controls fail. Historical audit541 raw differences,104 protected tail bytes exact. No new compiler launch.",
-      "next_question": "Require a new native mechanism preserving actual sprite-ID stack storage, frame44 and original roots together; do not repeat documented width/address/loop families."
+      "state": "accepted",
+      "evidence": "docs/research/2026-12-12-vm-text-match.md",
+      "observation": "The three-row renderer and its five following VM commands form one 760-byte C object. The sprite brightness helper preserves the short ID stack accesses. The four glyph addresses use SP offsets 20, 28, 24 and 16.",
+      "next_question": "Preserve the six original entries and both shared sprite tails.",
+      "supporting_evidence": [
+        "research/2026-10-13-frontier-small-owner-inventory/REPORT.md"
+      ]
     },
     {
       "address": "0xf29a",
