@@ -72,12 +72,15 @@
     },
     {
       "address": "0x15794",
-      "state": "parked-until-original-storage-evidence",
+      "state": "accepted",
       "class": "semantic-recovery-and-stack-layout",
-      "evidence": "docs/research/2026-10-10-inline-lifetimes-piece-inputs.md",
-      "observation": "Authenticated native REG/ILB shows all four inline clones survive: local maps all toR4; repeated shares negative storage bindings. Array declarators identical; consumed one-pointer aggregates still44byte frame versus target60. Nine roots and924 protected bytes remain exact; all controls reject.",
+      "evidence": "docs/research/2026-12-12-demo-controller-match.md",
+      "observation": "All 1916 bytes match. Two consecutive 1260-byte player streams in a single recording yield the four base spills and the 60-byte frame. The complete 5468-byte attract unit now links as ordinary C.",
       "do_not_repeat": "Array first-argument cast tuning of old semantic draft; archived unsequenced q assignment/read or volatile/dead stack shaping; nested address-taking helpers; two equivalent repeated-base/indexed forms. Array formal and one-pointer aggregate formal controls; scalar clone existence is already proven.",
-      "next_question": "What target-backed source storage ownership explains four distinct base-table homes56/52/48/44 and computed pointer4? Do not repeat parameter forms without changed lifetime evidence."
+      "next_question": "Keep all nine roots, the dispatch table, the title tail and the four paired replay polls exact.",
+      "supporting_evidence": [
+        "docs/research/2026-10-10-inline-lifetimes-piece-inputs.md"
+      ]
     },
     {
       "address": "0x4044",
@@ -553,7 +556,7 @@
       "evidence": "docs/research/2026-12-12-title-screen-match.md",
       "observation": "Both waits compare the signed low words of int counters. Assigning the palette pointer inside the setup call permits SP + 0 reuse. Direct indexed field loads and a doubled frame index match all 1216 bytes.",
       "do_not_repeat": "Flag-width-only extra-home hypothesis and toggle-width allocation hypothesis are falsified. Setup-only q/direct blinking calls tested: frame success is not exactness. No shared frame-size change: adjacent14f1c uses12byte steps. No declaration/register grid.",
-      "next_question": "Keep all five entries and the original 0x14cf4 tail exact while recovering the demo at 0x15794.",
+      "next_question": "Preserve all five entries and the original 0x14cf4 tail in the complete attract unit.",
       "supporting_evidence": [
         "docs/research/2026-10-17-staged-rank-context.md"
       ]
@@ -563,7 +566,7 @@
       "state": "accepted",
       "class": "countdown-lifetime-and-global-allocation",
       "evidence": "docs/research/2026-11-19-rank-screen-match.md",
-      "observation": "Exact 488 bytes in rank_tail_149b4.c (verified span 0x14bce-0x15794). The sibling f_14d50/f_15104 source plus i = i + 1 and a labelled dead if (0) done = 160; before f_2af5e(160, 16, d_67d90) ranks #160 ahead of done and i (ROM r11/r10/r9).",
+      "observation": "Exact 488 bytes in rank_tail_149b4.c (complete unit 0x149b4-0x15f10). The sibling f_14d50/f_15104 source plus i = i + 1 and a labelled dead if (0) done = 160; before f_2af5e(160, 16, d_67d90) ranks #160 ahead of done and i (ROM r11/r10/r9).",
       "do_not_repeat": "Do not move the dead line except to the two other matching spots recorded in the research note.",
       "next_question": "Preserve the original 12-byte frame step when changing the later screens."
     },
@@ -572,7 +575,7 @@
       "state": "accepted",
       "class": "constant-hoisting-and-global-allocation",
       "evidence": "docs/research/2026-11-19-rank-screen-match.md",
-      "observation": "Exact with no dead lines: done test inside the polling loop, short timer with else done = 1, int j compared as (short)j < 10, and a struct frame *fr local for the f_185f0 argument, which ranks #160 ahead of done and timer. Retained as a verified range of src/rank_tail_149b4.c.",
+      "observation": "Exact with no dead lines: done test inside the polling loop, short timer with else done = 1, int j compared as (short)j < 10, and a struct frame *fr local for the f_185f0 argument, which ranks #160 ahead of done and timer. Linked in the complete src/rank_tail_149b4.c unit.",
       "do_not_repeat": "Done.",
       "next_question": "None; matched."
     },
@@ -621,7 +624,7 @@
       "state": "accepted",
       "class": "loop-placement-and-constant-allocation",
       "evidence": "docs/research/2026-11-19-rank-screen-match.md",
-      "observation": "Exact with no dead lines: done test inside the polling loop, short timer with else done = 1, int j compared as (short)j < 10, and a struct frame *fr local for the f_185f0 argument, which ranks #160 ahead of done and timer. Retained as a verified range of src/rank_tail_149b4.c.",
+      "observation": "Exact with no dead lines: done test inside the polling loop, short timer with else done = 1, int j compared as (short)j < 10, and a struct frame *fr local for the f_185f0 argument, which ranks #160 ahead of done and timer. Linked in the complete src/rank_tail_149b4.c unit.",
       "do_not_repeat": "Done.",
       "next_question": "None; matched."
     },

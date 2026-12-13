@@ -1076,7 +1076,7 @@ class PrefixCompileTests(unittest.TestCase):
         self.assertTrue(set(proof['functions']).issubset(names))
         self.assertNotIn('_f_15794', names)
         self.assertEqual(proof['kept_bytes'], 3014)
-        self.assertEqual(proof['context_bytes'], 5408)
+        self.assertEqual(proof['context_bytes'], 5468)
         self.assertEqual(proof['prefix_sha256'],
                          '5811da0fce68f5d2cc6cc2667fb4612237d07a94fead46ab785b4a38b5963632')
         self.assertEqual(proof['literal_dependencies'], [])
@@ -1101,6 +1101,33 @@ class PrefixCompileTests(unittest.TestCase):
         with self.assertRaisesRegex(PrefixError, 'prefix must start/end at contextual function boundaries'):
             self.run_case('rank_tail_149b4.c', 0x14bce, 0x15794, context_start=0x149b4,
                           literal_tail_calls=True, mutation=('frame * 2]', 'frame * 3]'))
+
+    def test_demo_replay_and_complete_attract_unit(self):
+        names, proof = self.run_case('rank_tail_149b4.c', 0x15794, 0x15f10, context_start=0x149b4)
+        self.assertEqual(proof['functions'], ['_f_15794'])
+        self.assertIn('_f_15794', names)
+        self.assertEqual(proof['kept_bytes'], 1916)
+        self.assertEqual(proof['context_bytes'], 5468)
+        self.assertEqual(proof['prefix_sha256'],
+                         'dd1811faa668f1b18f056d7452ac0ab1c3b89b412c3053d97eae6f729d0443a0')
+        self.assertEqual(proof['context_sha256'],
+                         'c8fdc601551aee45caa9b5b1da968b06af7140d7d361dc95c35dc6e88aa1eb44')
+        self.assertEqual(proof['literal_dependencies'], [])
+
+    def test_demo_rejects_replay_timing_and_transition_changes(self):
+        for old, new, addr in [
+                ('if (0)\n\t\t;', '', '0x15848'),
+                ('else if (0)\n\t\tg_607953c = 0;', '', '0x1585c'),
+                ('seed1 = 615;', 'seed1 = 616;', '0x158b4'),
+                ('seed0 < 10', 'seed0 < 9', '0x158f6'),
+                ('POLL_DEMO(inputs)',
+                 'f_2ba08(&inputs->input[1][g_6060008], &inputs->input[0][g_6060008])', '0x15aea'),
+                ('input[2][1260]', 'input[2][1259]', '0x15b2b'),
+                ('elapsed <= 1140', 'elapsed <= 1139', '0x15e25'),
+                ('return 10;', 'return 11;', '0x157cd')]:
+            with self.subTest(old=old), self.assertRaisesRegex(PrefixError, 'differs from ROM at ' + addr):
+                self.run_case('rank_tail_149b4.c', 0x15794, 0x15f10, context_start=0x149b4,
+                              mutation=(old, new))
 
     def test_complete_rank_unit_and_medal_loader(self):
         entries = [0x120c0, 0x121fe, 0x12252, 0x122cc, 0x12380, 0x124a8, 0x12530,

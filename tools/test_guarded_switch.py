@@ -248,7 +248,7 @@ class GuardedSwitchTests(unittest.TestCase):
 class SwitchCompileTests(unittest.TestCase):
     def run_compile(self, td, source=None, **kwargs):
         import build
-        source = source or build.ROOT / 'src/rank_switch_14b10.c'
+        source = source or build.ROOT / 'src/fixtures/rank_switch_14b10.c'
         out = Path(td) / 'switch.o'
         compile_prefix(source, out, 0x14b10, 0x14bce, rom=build.fn.ROM,
                        shcc=build.SHCC, version=build.SHC_VERSION,
@@ -329,6 +329,30 @@ class SwitchCompileTests(unittest.TestCase):
                 self.assertFalse(out.exists())
                 self.assertFalse(out.with_suffix('.prefix.json').exists())
 
+    def test_attract_unit_roots_and_dispatch(self):
+        import build
+        import json
+        from elftools.elf.elffile import ELFFile
+        with tempfile.TemporaryDirectory() as td:
+            src = build.ROOT / 'src/rank_tail_149b4.c'
+            out = self.run_compile(td, source=src, guarded_switches=True)
+            self.assertEqual(out.with_suffix('.context.bin').read_bytes(),
+                             build.fn.ROM[0x149b4:0x15f10])
+            with out.with_suffix('.context.o').open('rb') as f:
+                elf = ELFFile(f)
+                functions = {s.name: s['st_value'] + 0x149b4
+                             for s in elf.get_section_by_name('.symtab').iter_symbols()
+                             if s['st_info']['type'] == 'STT_FUNC' and s['st_shndx'] != 'SHN_UNDEF'}
+            roots = [0x149b4, 0x14a08, 0x14b10, 0x14bce, 0x14d50, 0x14f1c, 0x15104, 0x152d4, 0x15794]
+            self.assertEqual(functions, {f'_f_{addr:x}': addr for addr in roots})
+            manifest = json.loads(out.with_suffix('.prefix.json').read_text())
+            self.assertEqual(manifest['functions'], ['_f_14b10'])
+            self.assertEqual(manifest['kept_bytes'], 190)
+            switch, = manifest['switch_proofs']
+            self.assertEqual(switch['table'], 0x14b58)
+            with self.assertRaisesRegex(PrefixError, 'MOVA'):
+                self.run_compile(td, source=src)
+
     def test_real_candidate_opt_in_and_default_stale_output_rejection(self):
         import json
         with tempfile.TemporaryDirectory() as td:
@@ -379,7 +403,7 @@ class SwitchCompileTests(unittest.TestCase):
         real_run = subprocess.run
         with tempfile.TemporaryDirectory() as td:
             source = Path(td) / 'case.c'
-            source.write_bytes((build.ROOT / 'src/rank_switch_14b10.c').read_bytes())
+            source.write_bytes((build.ROOT / 'src/fixtures/rank_switch_14b10.c').read_bytes())
             def run(argv, **kwargs):
                 result = real_run(argv, **kwargs)
                 if str(argv[0]) == str(build.SHCC):

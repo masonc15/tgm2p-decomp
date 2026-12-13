@@ -1,7 +1,5 @@
-/* rom: 0x14bce len: 0xbc6 func: f_14bce context-rom: 0x149b4 literal-tail-calls: 1 flags: -macsave=1 -optimize=1 -speed */
-/* Verified middle range 0x14bce-0x15794 (f_14bce, f_14d50, f_14f1c,
- * f_15104, f_152d4). All other genuine functions are unlinked compiler context.
- * One short r3 tail requires CFG/ELF proof. */
+/* rom: 0x149b4 len: 0x155c func: f_149b4 flags: -macsave=1 -optimize=1 -speed */
+/* Attract sequence, rank screens, title and recorded games. */
 struct field { char pad[0x308]; unsigned long flags308; unsigned short mode; char pad2[0x3b4 - 0x30e]; };
 extern char g_60b161c[], g_60b1620[], g_60b1630;
 extern unsigned char g_6064758, g_6064759;
@@ -35,12 +33,12 @@ extern void f_29c50(long);
 extern void f_277ac(short, long);
 extern void f_29cc6(short, short, long, long);
 extern void f_2af5e(int, int, void *);
-extern int f_12fa8(int );
+extern int f_12fa8(int);
 extern char d_65790[], d_657d0[], d_681d0[], d_67d90[], d_68590[];
 struct frame { char pad[12]; };
 extern struct frame d_aa928[], d_aa7a8[], d_aacb8[];
 extern short g_606000a;
-extern void f_185f0(struct frame *, int, int, int, int);
+extern void f_185f0(struct frame *, short, short, unsigned char, short);
 extern char g_6033748[], g_6033788[], d_67910[];
 extern unsigned char g_606475e[2];
 extern unsigned long g_6065680;
@@ -62,7 +60,7 @@ extern struct {
 	char b8;
 	char pad2;
 	unsigned short mode[2];
-	short we;
+	unsigned short we;
 } g_6064884;
 extern short g_606003c;
 extern long g_60657a0;
@@ -70,11 +68,9 @@ extern char g_6079299;
 extern unsigned long g_6064880;
 extern char g_60341bf[], g_60337e7[], g_6034b97[], g_6033790[], g_60337d0[];
 extern char d_67110[], d_67390[], d_67610[], d_68410[], d_63ed0[], d_63e90[];
-extern struct frame d_aa790[];
 extern void f_21206(void);
 extern void f_2ed06(void);
 extern void f_2ed3e(void);
-extern void f_2eeaa(int);
 extern void f_2ece0(void);
 extern void f_2edb8(void);
 extern void f_2f2cc(void);
@@ -84,12 +80,11 @@ extern void f_85d8(void);
 extern void f_20250(void);
 extern void f_1340(int);
 extern void f_2f7a(struct field *);
-extern int f_2ba08(char *, char *);
+extern int f_2ba08(unsigned char *, unsigned char *);
 extern void f_96ac(void);
 extern int f_2beca(int);
-extern int f_e39c(char *, int);
-extern void f_e490(int, int, char *, int);
-extern void f_1278(void);
+extern int f_e39c(char *);
+extern void f_e490(int, int, char *, int, int);
 int f_14bce(void);
 int f_14d50(void);
 int f_14f1c(void);
@@ -186,7 +181,6 @@ int f_14b10(void)
 	return 1;
 }
 
-/* Verified retained range begins here. */
 int f_14bce(void)
 {
 	short i;
@@ -650,25 +644,28 @@ int f_152d4(void)
 	}
 }
 
-#undef TITLE_PALETTE
+/* Each recording holds two contiguous streams of 1,260 frames. */
+struct replay { unsigned char input[2][1260]; };
+#define DEMO_BANNER ((struct frame *)0xaa790)
+#define POLL_DEMO(r) f_2ba08(&(r)->input[0][g_6060008], &(r)->input[1][g_6060008])
+#define LEAVE_DEMO() (f_2b1cc(), f_1278(), g_606487c = 0, f_2ed3e(), f_2ed06())
 
-/* The demo controller below supplies compiler context only. */
 int f_15794(void)
 {
-	short code;
-	short cnt;
-	short fr;
-	int tog;
+	short exitCode;
+	short seed0;
+	unsigned short scroll;
+	short seed1;
+	unsigned short bright;
+	unsigned long elapsed;
 	short side;
-	short n20;
-	char *tbl;
+	unsigned short blinkTicks;
+	struct replay *inputs;
 	struct field *p0;
 	struct field *p1;
-	long save;
-	short off;
-	short xx;
+	long savedSeed;
 
-	code = 0;
+	exitCode = 0;
 	g_606487c = 1;
 	*(char *)0x2405ffe8 = 19;
 	*(char *)0x2405ffe9 = 100;
@@ -677,23 +674,27 @@ int f_15794(void)
 		return 11;
 	f_21206();
 	f_29cc6(4, 0, 0, 0);
-	if (g_6064750) {
-		do {
-			if (f_2b4e8())
-				return 11;
-			if (f_149b4() == 1) {
-				g_606487c = 0;
-				return 12;
-			}
-		} while (g_6064750);
+	while (g_6064750) {
+		if (f_2b4e8())
+			return 11;
+		if (f_149b4() == 1) {
+			g_606487c = 0;
+			return 12;
+		}
 	}
 	f_29f70();
 	f_2ed06();
 	f_2ed3e();
 	f_2eeaa(7);
 	f_2ece0();
-	if (g_606003c == 0)
+	/* Empty join and unreachable sequence reset guide SHC's scratch
+	 * choices around this call. Neither emits a runtime operation. */
+	if (0)
+		;
+	if (!g_606003c)
 		f_2edb8();
+	else if (0)
+		g_607953c = 0;
 	f_2f2cc();
 	f_2f3dc();
 	f_2ee38();
@@ -710,137 +711,136 @@ int f_15794(void)
 	p1 = &g_6064898[1];
 	p0->flags308 = 0x1004;
 	p1->flags308 = 0x1004;
-	g_6064884.we = -1;
+	g_6064884.we = 0xffff;
+
+	/* Only states 4, 5 and 6 enter the demo. */
 	switch (g_6079538) {
 	case 4:
-		tbl = g_60337e7;
-		cnt = 7;
-		fr = 615;
+		inputs = (struct replay *)g_60337e7;
+		seed0 = 7;
+		seed1 = 615;
 		g_6064880 = 1;
-		p0->mode = (p0->mode & 0xfff0) | 2;
-		p1->mode = (p1->mode & 0xfff0) | 1;
+		p0->mode &= 0xfff0;
+		p0->mode |= 2;
+		p1->mode &= 0xfff0;
+		p1->mode |= 1;
 		g_6079299 = 1;
 		break;
 	case 5:
-		tbl = g_6034b97;
-		cnt = 555;
-		fr = 555;
+		inputs = (struct replay *)g_6034b97;
+		seed0 = 555;
+		seed1 = 555;
 		g_6064880 = 2;
-		p0->mode = (p0->mode & 0xfff0) | 10;
-		p1->mode = (p1->mode & 0xfff0) | 9;
+		p0->mode &= 0xfff0;
+		p0->mode |= 10;
+		p1->mode &= 0xfff0;
+		p1->mode |= 9;
 		g_6079299 = 10;
 		f_2af5e(15, 1, d_63ed0);
 		f_2af5e(14, 1, d_63e90);
 		f_20250();
 		break;
 	case 6:
-		tbl = g_60341bf;
-		cnt = 7;
-		fr = 615;
+		inputs = (struct replay *)g_60341bf;
+		seed0 = 7;
+		seed1 = 615;
 		g_6064880 = 4;
-		p0->mode = (p0->mode & 0xfff0) | 4;
-		p1->mode = (p1->mode & 0xfff0) | 4;
+		p0->mode &= 0xfff0;
+		p0->mode |= 4;
+		p1->mode &= 0xfff0;
+		p1->mode |= 4;
 		g_6079299 = 1;
 		break;
 	}
-	save = g_60657a0;
-	g_60657a0 = cnt;
+
+	/* Seed each field independently, then restore the original seed. */
+	savedSeed = g_60657a0;
+	g_60657a0 = seed0;
 	f_1340(0);
-	g_60657a0 = fr;
+	g_60657a0 = seed1;
 	f_1340(1);
-	g_60657a0 = save;
+	g_60657a0 = savedSeed;
 	f_2f7a(p0);
 	f_2f7a(p1);
 	f_2af5e(179, 1, d_67910);
 	f_2af5e(202, 1, g_6033790);
 	f_2a576(159, g_6033748, d_67910, 1, 64, 1, 63);
-	tog = 0;
-	n20 = 0;
+	bright = 0;
+	blinkTicks = 0;
 	f_2774a(g_60661a6, 1);
 	f_29c18(6);
 	f_29cc6(0, 20, 0, 6);
-	g_6060008 = 0;
-	fr = 0;
-	cnt = 0;
-	for (;;) {
-		if (f_2ba08(tbl, tbl + g_6060008 + 1260)) {
-			code = 11;
-			fr = 1141;
+	elapsed = g_6060008 = 0;
+
+	/* Reuse the first seed slot to count the initial polls. */
+	seed0 = 0;
+	do {
+		if (POLL_DEMO(inputs)) {
+			exitCode = 11;
+			elapsed = 1141;
 		}
 		if (f_149b4() == 1) {
-			f_2b1cc();
-			f_1278();
-			g_606487c = 0;
-			f_2ed3e();
-			f_2ed06();
+			LEAVE_DEMO();
 			return 12;
 		}
-		cnt++;
-		if (cnt >= 10 && g_6064750 == 0) {
-			f_29f70();
-			f_185f0(d_aa790, 108, 164, 157, 115);
-			cnt = 0;
-			side = 0;
-			for (;;) {
-				if (f_2ba08(tbl, tbl + g_6060008 + 1260)) {
-					code = 11;
-					fr = 1141;
-				}
-				fr++;
-				f_96ac();
-				f_e750(285, 218, g_6033788, 1);
-				n20++;
-				if (n20 % 64 == 0) {
-					tog = !tog;
-					f_2a576(159, g_6033748, d_67910, 1, tog ? 68 : 64, 1, 63);
-				}
-				if (f_149b4()) {
-					code = 12;
-					fr = 1141;
-				}
-				g_60657a0 += f_2beca(357) + 1;
-				f_103d0();
-				off = 164 - cnt;
-				xx = 484 - cnt;
-				if (side) {
-					f_185f0(d_aa790, 108, off, 202, 115);
-					f_185f0(d_aa790, 108, xx, 157, 115);
-					xx = f_e39c(g_60337d0, 0);
-					f_e490(160 + (-(xx + (xx < 0)) >> 1) - 0, 112, g_60337d0, 179);
-				} else {
-					f_185f0(d_aa790, 108, off, 157, 115);
-					f_185f0(d_aa790, 108, xx, 202, 115);
-					xx = f_e39c(g_60337d0, 0);
-					f_e490(480 + (-(xx + (xx < 0)) >> 1) - 0, 112, g_60337d0, 179);
-				}
-				cnt++;
-				if ((unsigned short)cnt > 320) {
-					side ^= 1;
-					cnt -= 320;
-				}
-				if ((unsigned short)fr > 1140)
-					break;
-			}
-			p0->flags308 |= 0x80000000;
-			p1->flags308 |= 0x80000000;
-			if (code) {
-				g_60657a0 += f_2beca(1192) + 1;
-				f_2b1cc();
-				f_1278();
-				g_606487c = 0;
-				f_2ed3e();
-				f_2ed06();
-				return code;
-			}
+		seed0++;
+	} while (seed0 < 10 || g_6064750);
+	f_29f70();
+	f_185f0(DEMO_BANNER, 108, 164, 157, 115);
+	scroll = 0;
+	side = 0;
+	for (;;) {
+		if (POLL_DEMO(inputs)) {
+			exitCode = 11;
+			elapsed = 1141;
+		}
+		elapsed++;
+		f_96ac();
+		f_e750(285, 218, g_6033788, 1);
+		blinkTicks++;
+		if (blinkTicks % 64 == 0) {
+			bright = bright ? 0 : 1;
+			if (bright)
+				f_2a576(159, g_6033748, TITLE_PALETTE, 1, 68, 1, 63);
+			else
+				f_2a576(159, g_6033748, TITLE_PALETTE, 1, 64, 1, 63);
+		}
+		if (f_149b4()) {
+			exitCode = 12;
+			elapsed = 1141;
+		}
+		g_60657a0 += f_2beca(357) + 1;
+		f_103d0();
+
+		/* Exchange the two banners after each full screen of travel. */
+		if (side) {
+			f_185f0(DEMO_BANNER, 108, 164 - scroll, 202, 115);
+			f_185f0(DEMO_BANNER, 108, 484 - scroll, 157, 115);
+			f_e490(160 - f_e39c(g_60337d0) / 2 - scroll, 112, g_60337d0, 179, 0);
+		} else {
+			f_185f0(DEMO_BANNER, 108, 164 - scroll, 157, 115);
+			f_185f0(DEMO_BANNER, 108, 484 - scroll, 202, 115);
+			f_e490(480 - f_e39c(g_60337d0) / 2 - scroll, 112, g_60337d0, 179, 0);
+		}
+		scroll++;
+		if (scroll > 320) {
+			side ^= 1;
+			scroll -= 320;
+		}
+		if (elapsed <= 1140)
+			continue;
+		p0->flags308 |= 0x80000000;
+		p1->flags308 |= 0x80000000;
+		if (exitCode) {
+			g_60657a0 += f_2beca(1192) + 1;
+			LEAVE_DEMO();
+			return exitCode;
+		} else {
 			g_60657a0 += f_2beca(1192) + 1;
 			if (g_6064750) {
 				do {
-					if (f_2ba08(tbl, tbl + g_6060008 + 1260)) {
-						f_2b1cc();
-						f_1278();
-						g_606487c = 0;
-						f_2ed3e();
-						f_2ed06();
+					if (POLL_DEMO(inputs)) {
+						LEAVE_DEMO();
 						return 11;
 					}
 				} while (g_6064750);
@@ -849,21 +849,13 @@ int f_15794(void)
 			f_29cc6(2, 10, 0, 6);
 			if (g_6064750) {
 				do {
-					if (f_2ba08(tbl, tbl + g_6060008 + 1260)) {
-						f_2b1cc();
-						f_1278();
-						g_606487c = 0;
-						f_2ed3e();
-						f_2ed06();
+					if (POLL_DEMO(inputs)) {
+						LEAVE_DEMO();
 						return 11;
 					}
 				} while (g_6064750);
 			}
-			f_2b1cc();
-			f_1278();
-			g_606487c = 0;
-			f_2ed3e();
-			f_2ed06();
+			LEAVE_DEMO();
 			switch (g_6079538) {
 			case 4:
 				return 7;
@@ -876,3 +868,8 @@ int f_15794(void)
 		}
 	}
 }
+
+#undef POLL_DEMO
+#undef LEAVE_DEMO
+#undef DEMO_BANNER
+#undef TITLE_PALETTE
