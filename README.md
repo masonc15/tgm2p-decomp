@@ -1,12 +1,12 @@
 # TGM2+ matching decompilation
 
-We wanted to play TGM2+ natively on a Mac without MAME and keep it as
+I wanted to play TGM2+ natively on a Mac without MAME and keep it as
 close to the arcade game as possible. If a piece locks a frame early,
-did we mess something up or does the arcade game do that too?
+did I mess something up or does the arcade game do that too?
 
-We wanted a way to check. The C here matches 100% of the 200,698 SH-2
+I wanted a way to check. The C here matches 100% of the 200,698 SH-2
 code bytes in *Tetris: The Absolute The Grand Master 2 PLUS*. With the
-original data, we can rebuild both program ROMs byte for byte. We got
+original data, I can rebuild both program ROMs byte for byte. I got
 the Mac port working too. That's a separate project.
 
 ## What made it tricky
@@ -17,11 +17,11 @@ though, and SHC handles the movement delay differently. That
 [moves the gravity routine four bytes](docs/research/2026-12-12-das-match.md)
 further along in the ROM.
 
-Then we had to decompile [SHC's division helper](docs/research/2026-12-13-runtime-division.md).
+Then I had to decompile [SHC's division helper](docs/research/2026-12-13-runtime-division.md).
 If you write `a / b` in C, SHC just calls the function you're trying to
 decompile.
 
-We ended up writing a small SH-2 C compiler called [sh2cc](docs/SH2CC.md).
+I ended up writing a small SH-2 C compiler called [sh2cc](docs/SH2CC.md).
 It handles boot code, exception handlers and the [compiler runtime](RUNTIME_EXCEPTIONS.md).
 SHC also uses `inline_asm` to include sh2cc's output for
 [fixed-point multiplication](docs/research/2026-12-13-fixed.md) at 49 sites.
