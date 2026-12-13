@@ -128,9 +128,7 @@
 0x021862 c-range src/medal_tail.c
 0x02190c c    src/medal.c
 0x021bc8 c    src/f_21bc8.c
-0x021d94 asm
-0x0225e4 c-range src/shuffle_225e4.c
-0x0225fa asm
+0x021d94 c    src/shuffle_21d94.c
 0x02261c c    src/task_2261c.c
 0x0230a8 c    src/effect_230a8.c
 0x023198 c    src/effect_23198.c

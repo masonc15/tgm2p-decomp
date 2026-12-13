@@ -377,9 +377,56 @@ class PrefixCompileTests(unittest.TestCase):
         with self.assertRaisesRegex(PrefixError, 'differs from ROM'):
             run(shared_pool=bounds, mutation=('\tf_3036e();', '\tf_2f36e();'))
 
+    def test_shuffle_whole_unit_and_pool_ownership(self):
+        names, full = self.run_case('shuffle_21d94.c', 0x21d94, 0x2261c)
+        self.assertEqual(full['functions'], ['_f_21d94', '_f_225e4'])
+        self.assertTrue(set(full['functions']) <= names)
+        self.assertEqual((full['kept_bytes'], full['context_bytes']), (2184, 2184))
+        self.assertEqual(full['prefix_sha256'],
+                         'cce7101eacf0d2cf492a17e452e69e1f70b1e4971552fc5c73092356abace147')
+        self.assertEqual(full['literal_dependencies'], [])
+
+        # Prove the mixed word and long pool from the two original entries.
+        names, head = self.run_case('shuffle_21d94.c', 0x21d94, 0x225e4)
+        self.assertEqual(head['functions'], ['_f_21d94'])
+        self.assertNotIn('_f_225e4', names)
+        self.assertEqual(head['kept_bytes'], 2128)
+        self.assertEqual(head['literal_dependencies'], [
+            dict(pc=0x22560, target=0x225fa, size=2, value='00df'),
+            dict(pc=0x22564, target=0x225fc, size=2, value='0314'),
+            dict(pc=0x2257c, target=0x225fe, size=2, value='00de'),
+            dict(pc=0x22580, target=0x22600, size=2, value='0316'),
+            dict(pc=0x225b8, target=0x22608, size=4, value='00068490'),
+            dict(pc=0x225ba, target=0x22602, size=2, value='00b2'),
+            dict(pc=0x225bc, target=0x2260c, size=4, value='0602a7de'),
+            dict(pc=0x225c2, target=0x22610, size=4, value='00068550'),
+            dict(pc=0x225c4, target=0x22604, size=2, value='00b3'),
+            dict(pc=0x225c6, target=0x2260c, size=4, value='0602a7de'),
+            dict(pc=0x225cc, target=0x22606, size=2, value='0128'),
+        ])
+        _, copy = self.run_case('shuffle_21d94.c', 0x225e4, 0x225fa,
+                                context_start=0x21d94, function_code_range=True)
+        reads = head['literal_dependencies'] + copy['literal_dependencies']
+        covered = {b for ld in reads for b in range(ld['target'], ld['target'] + ld['size'])}
+        self.assertEqual(covered, set(range(0x225fa, 0x2261c)))
+
+    def test_shuffle_rejects_changed_order_groups_and_coordinates(self):
+        for old, new, address in [
+                ('if (0) order[0] = 0;', '', 0x21f4e),
+                ('if (0) { pos[i] = 13; y = 2; }', '', 0x21ee2),
+                ('if (q == p) continue;', 'if (q != p) continue;', 0x21f4a),
+                ('f_2e6fc(15);', 'f_2e6fc(14);', 0x21edd),
+                ('y += 3;', 'y += 7;', 0x221fd),
+                ('gap[n] + y;', 'gap[n] - y;', 0x22237),
+                ('ROWY(f, 21);', 'ROWY(f, 20);', 0x222b9),
+                ('f->width / 2 * 8 + 24;', 'f->width / 2 * 8 + 26;', 0x22343)]:
+            with self.subTest(old=old), self.assertRaisesRegex(
+                    PrefixError, f'differs from ROM at {address:#x}'):
+                self.run_case('shuffle_21d94.c', 0x21d94, 0x2261c, mutation=(old, new))
+
     def test_shuffle_copy_uses_genuine_context_and_exact_external_literals(self):
         names, manifest = self.run_case(
-            'shuffle_225e4.c', 0x225e4, 0x225fa,
+            'shuffle_21d94.c', 0x225e4, 0x225fa,
             context_start=0x21d94, function_code_range=True)
         self.assertEqual(manifest['functions'], ['_f_225e4'])
         self.assertIn('_f_225e4', names)
@@ -398,7 +445,7 @@ class PrefixCompileTests(unittest.TestCase):
 
         with self.assertRaisesRegex(PrefixError, 'discarded literal differs'):
             self.run_case(
-                'shuffle_225e4.c', 0x225e4, 0x225fa,
+                'shuffle_21d94.c', 0x225e4, 0x225fa,
                 ('\tx = g_6035670;', '\tx = *(const struct s76 *)&g_6035618;'),
                 context_start=0x21d94, function_code_range=True)
 

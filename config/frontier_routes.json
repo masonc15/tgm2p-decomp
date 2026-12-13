@@ -317,12 +317,15 @@
     },
     {
       "address": "0x21d94",
-      "state": "parked-until-real-cursor-and-counter-storage",
+      "state": "accepted",
       "class": "aggregate-frame-and-register-priority",
-      "evidence": "research/2026-10-13-shuffle-pool-native/round2/REPORT.md",
-      "observation": "Real persistentbases recover296frame but rootlate; bestvalid296frame225f6 remains18late. Postincrement initializer225e6 only2late haswrong292frame. Addressablecursor yields realSP0 but competingi/n/bounds and inline temporaries moveframe/root;13round2ordinarycontrols fail.",
+      "evidence": "docs/research/2026-12-13-list-shuffle.md",
+      "observation": "All 2128 bytes of the shuffled list producer now match. Separate group bases and a consumed cursor give the 296-byte frame. Its original successor at 0x225e4 and the complete shared literal pool match in one ordinary 2184-byte object.",
       "do_not_repeat": "No rebasing exactrelative56bytes, initializer/root-only acceptance, priorityhint/literalbound/inlinecursor matrices without new native graph evidence.",
-      "next_question": "Recover actual srcSP0/orderSP4/indexSP8 and iR4/nR8 simultaneously using real consumedstorage; hardgates296frame,nominal225e4 andcomplete56rawbytes."
+      "next_question": "Keep the two entry offsets and all 13 cross-boundary literal loads exact.",
+      "supporting_evidence": [
+        "research/2026-10-13-shuffle-pool-native/round2/REPORT.md"
+      ]
     },
     {
       "address": "0x26f64",
@@ -451,10 +454,13 @@
     },
     {
       "address": "0x225fa",
-      "state": "parked-predecessor-owned-frame-pool",
-      "evidence": "research/2026-10-13-copy-tail-ownership/REPORT.md",
-      "observation": "All 34 bytes belong to shared literal pool. Combined 56-byte copy extent differs only at 22606: FFFF versus 0128, the 296-byte predecessor frame cleanup. Prior genuine 296-frame source displaces root; no new compile.",
-      "next_question": "Recover genuine 296-byte predecessor frame and original copy root together; no isolated pool admission or fabricated padding."
+      "state": "accepted",
+      "evidence": "docs/research/2026-12-13-list-shuffle.md",
+      "observation": "The 34-byte pool is part of the full 0x21d94 object. Eleven loads from the producer and two from the copy account for every byte, including the 296-byte cleanup value at 0x22606.",
+      "next_question": "Preserve the mixed word and long load coverage and both code proofs.",
+      "supporting_evidence": [
+        "research/2026-10-13-copy-tail-ownership/REPORT.md"
+      ]
     },
     {
       "address": "0x1326c",

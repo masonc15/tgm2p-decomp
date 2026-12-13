@@ -1,11 +1,8 @@
-/* rom: 0x21d94 len: 0x888 func: f_21d94 context-rom: 0x21d94 flags: -macsave=1 -optimize=1 -speed */
-/* NOT FINAL: f_21d94 (one 0x850-byte function) plus f_225e4. Builds the
- * 38-entry per-player list at g_607cddc from five shuffled groups and spawns
- * task f_2261c. Register-normalized ~58%. Local aggregate initializers are
- * written as struct copies from extern g_60355b8.. because SHC rejects
- * non-constant auto initializers; the copies compile to the same mov
- * sequences. The case loops in the ROM are unrolled (by 2, 2, 2, 3) and keep
- * their loop bounds in callee-saved registers; this version does not. */
+/* rom: 0x21d94 len: 0x888 func: f_21d94 flags: -macsave=1 -optimize=1 -speed */
+/* Build the 38-entry list, then start its scrolling task.
+ * SHC copies the fixed-size tables from their ROM symbols into the frame.
+ * Keep the five sources separate from the cursor used in each case.
+ */
 struct point { short x, y; };
 struct field {
 	char pad0[0xde];
@@ -22,9 +19,7 @@ struct roll {
 	char pad0[0x10 - 4];
 	short xs[38];              /* 0x10 */
 	short ys[38];              /* 0x5c */
-	short y0;                  /* 0xa8 */
-	short y21;                 /* 0xaa */
-	short y13;                 /* 0xac */
+	short marks[3];            /* 0xa8, 0xaa, 0xac */
 	char pad1[0xb0 - 0xae];
 	long l;                    /* 0xb0 */
 };
@@ -66,7 +61,7 @@ extern const struct s13 g_6035656;
 extern const struct s76 g_6035670;
 extern char d_68490[], d_68550[];
 
-#define LIST(f) ((long *)((char *)g_607cddc + (short)((f)->id * 0x98)))
+#define LIST(f) ((long *)((char *)list + (short)((f)->id * 0x98)))
 #define ROWY(f, r) (((f)->height - (r) - 1) * 8 + (f)->shake.y - ((f)->height - 1) * 8 - 6)
 
 void f_21d94(struct field *f)
@@ -76,78 +71,100 @@ void f_21d94(struct field *f)
 	struct l2 c;
 	struct l4 d;
 	struct l3 e;
-	struct l14 last;
+	long last[14];
 	short pos[38];
-	struct b5 order;
-	struct s13 gap;
+	unsigned char order[5];
+	short gap[13];
 	struct task *t;
 	struct roll *r;
-	register short i, n, y;
+	long *src;
+	long *a0, *b0, *c0, *d0, *e0;
+	unsigned char *seq;
+	short i, y;
+	long *list;
+	short n;
 	short j, k, p, q;
-	unsigned char tmp;
+	short tmp;
 
 	a = g_60355b8;
 	b = g_60355ec;
 	c = g_60355f4;
 	d = g_60355fc;
 	e = g_603560c;
-	last = g_6035618;
-	order = g_6035650;
-	gap = g_6035656;
+	*(struct l14 *)last = g_6035618;
+	*(struct b5 *)order = g_6035650;
+	*(struct s13 *)gap = g_6035656;
 	if ((f->mode & 4) || ((f->mode & 0x1081) && (g_6064880 & 1)))
 		f_2e6fc(15);
+	/* This inactive reference ranks the two swap addresses in SHC. */
+	if (0) order[0] = 0;
 	for (k = 0; k < 10; k++) {
 		p = f_2beca(64) % 5;
 		q = f_2beca(64) % 5;
-		if (p != q) {
-			tmp = order.v[p];
-			order.v[p] = order.v[q];
-			order.v[q] = tmp;
-		}
+		if (q == p) continue;
+		tmp = order[p];
+		order[p] = order[q];
+		order[q] = tmp;
 	}
+
+	pos[0] = 1;
+	list = g_607cddc;
+	LIST(f)[0] = last[0];
 	i = 1;
 	y = 6;
-	pos[0] = 1;
-	LIST(f)[0] = last.v[0];
-	for (j = 0; j < 5; j++) {
-		switch (order.v[j]) {
+	j = 0;
+	seq = order;
+	a0 = a.v;
+	b0 = b.v;
+	c0 = c.v;
+	d0 = d.v;
+	e0 = e.v;
+	/* The inactive assignments set the allocation order of the loop bounds. */
+	if (0) { pos[i] = 13; y = 2; }
+	do {
+		switch (*seq) {
 		case 1:
+			src = a0;
 			for (n = 0; n < 13; n++) {
 				pos[i] = y;
+				LIST(f)[i] = *src++;
 				y += 2;
-				LIST(f)[i] = a.v[n];
 				i++;
 			}
 			break;
 		case 2:
+			src = b0;
 			for (n = 0; n < 2; n++) {
 				pos[i] = y;
+				LIST(f)[i] = *src++;
 				y += 2;
-				LIST(f)[i] = b.v[n];
 				i++;
 			}
 			break;
 		case 3:
+			src = c0;
 			for (n = 0; n < 2; n++) {
 				pos[i] = y;
+				LIST(f)[i] = *src++;
 				y += 2;
-				LIST(f)[i] = c.v[n];
 				i++;
 			}
 			break;
 		case 4:
+			src = d0;
 			for (n = 0; n < 4; n++) {
 				pos[i] = y;
+				LIST(f)[i] = *src++;
 				y += 2;
-				LIST(f)[i] = d.v[n];
 				i++;
 			}
 			break;
 		case 5:
+			src = e0;
 			for (n = 0; n < 3; n++) {
 				pos[i] = y;
+				LIST(f)[i] = *src++;
 				y += 2;
-				LIST(f)[i] = e.v[n];
 				i++;
 			}
 			break;
@@ -155,12 +172,13 @@ void f_21d94(struct field *f)
 			continue;
 		}
 		y += 3;
-	}
+	} while (j++, seq++, j < 5);
 	for (n = 0; n < 13; n++) {
-		pos[i] = gap.v[n] + y;
-		LIST(f)[i] = last.v[n + 1];
+		pos[i] = gap[n] + y;
+		LIST(f)[i] = last[n + 1];
 		i++;
 	}
+
 	if ((t = f_17614()) != 0) {
 		r = &t->r;
 		t->func = f_2261c;
@@ -171,9 +189,9 @@ void f_21d94(struct field *f)
 		t->wa = 240;
 		t->wc = 1;
 		r->l = 0;
-		r->y0 = ROWY(f, 0);
-		r->y21 = ROWY(f, 21);
-		r->y13 = ROWY(f, 13);
+		r->marks[0] = ROWY(f, 0);
+		r->marks[1] = ROWY(f, 21);
+		r->marks[2] = ROWY(f, 13);
 		for (k = 0; k < 38; k++) {
 			if (f->mode & 4)
 				r->xs[k] = f->shake.x - f->width / 2 * 8 + 24;

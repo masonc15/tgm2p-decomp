@@ -350,6 +350,10 @@ three use only internal literals. Nearby unmatched register/pool bytes remain
 assembly. A compile test explicitly rejects the contaminated `0x105ba` pool
 range. Context functions are neither exported nor counted.
 
+The [list shuffle](docs/research/2026-12-13-list-shuffle.md) at 0x21d94
+adds 2,162 bytes. The 2,128-byte producer, its 22-byte copy helper and their
+34-byte literal pool match in one ordinary C object.
+
 The [board scroll update](docs/research/2026-12-13-board-scroll.md) at 0x2657c
 adds 1,844 bytes. All 21 functions from the scroll update through the
 cache update now share a 4,932-byte C object.
