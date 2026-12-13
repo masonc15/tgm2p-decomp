@@ -35,6 +35,7 @@ import json
 import re
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -198,6 +199,9 @@ def split() -> None:
         if kind == "bin":
             (BIN / f"{start:06x}.bin").write_bytes(fn.ROM[start:end])
     pieces = asm_pieces(segs)
+    if not pieces:
+        print("split: 0 asm files, 0 halfwords forced to .short")
+        return
     lo = min(a for a, _ in pieces)
     hi = max(b for _, b in pieces)
     funcs = set(fn.call_targets())
@@ -329,11 +333,64 @@ def always_compile(src, flags):
         rb'^[ \t]*#[ \t]*include[ \t]+"inline/', src.read_bytes(), re.M))
 
 
-def c_command(src, obj, flags):
+def c_command(src, obj, flags, overlay=None):
     if freestanding(flags):
         return [sys.executable, '-I', '-B', str(ROOT / 'tools/sh2cc_driver.py'),
                 str(src), str(obj), *flags]
-    return [str(SHCC), SHC_VERSION, str(obj), str(src), *flags]
+    extra = []
+    if overlay is not None and (overlay / "src/inline").is_dir():
+        extra = ["--inline-root", str((overlay / "src/inline").resolve())]
+    return [str(SHCC), *extra, SHC_VERSION, str(obj), str(src), *flags]
+
+
+def c_predecessor(src, overlay=None):
+    """A linker group can start with an adjacent whole C translation unit."""
+    header = src.read_text().split("\n", 1)[0]
+    if "prepend:" not in header:
+        return None
+    names = re.findall(r"\bprepend:\s*([A-Za-z_]\w*\.c)\s", header, re.ASCII)
+    if header.count("prepend:") != 1 or len(names) != 1 or not freestanding(c_flags(src)):
+        raise ValueError(f"{src}: expected one sibling C file before a freestanding unit")
+    before = src.with_name(names[0])
+    if overlay is not None:
+        base = overlay if src.is_relative_to(overlay) else ROOT
+        if before.is_relative_to(base):
+            rel = before.relative_to(base)
+            before = overlay / rel if (overlay / rel).is_file() else ROOT / rel
+    if (before.resolve().parent != before.parent.resolve() or before.name == src.name
+            or before.resolve() == src.resolve()
+            or not c_flags(before) or "prepend:" in before.read_text().split("\n", 1)[0]):
+        raise ValueError(f"{src}: invalid preceding unit")
+    return before
+
+
+def compile_c(src, obj, flags, *, overlay=None, owners=None, **options):
+    """Compile one source or link a group of complete C objects relocatably.
+
+    The linker handles section alignment, symbols and relocations. No
+    reference, target address, expected size or gap length is an input.
+    """
+    before = c_predecessor(src, overlay)
+    if before is None:
+        return subprocess.run(c_command(src, obj, flags, overlay), **options)
+    with tempfile.TemporaryDirectory() as td:
+        work = Path(td)
+        script = work / "group.ld"
+        # Use the board's erased-byte fill for natural linker alignment.
+        script.write_text("SECTIONS { .text 0 : { *(.text) } = 0xff }\n")
+        parts = []
+        for path, opts in [(before, c_flags(before)), (src, flags)]:
+            part = work / (path.stem + ".o")
+            result = subprocess.run(c_command(path, part, opts, overlay), **options)
+            if result.returncode:
+                return result
+            if owners is not None:
+                # Keep the real source of each symbol for the mod function index.
+                nm = subprocess.check_output(["sh-elf-nm", "-g", "--defined-only", part], text=True)
+                for name in re.findall(r"^[0-9a-fA-F]+ T (\S+)$", nm, re.M):
+                    owners[name] = path
+            parts.append(part)
+        return subprocess.run(["sh-elf-ld", "-r", "-T", script, "-o", obj, *parts], **options)
 
 
 def c_guarded_switches(src: Path) -> bool:
@@ -468,7 +525,7 @@ def build() -> Path:
                                if c_literal_tail_calls(src) else None)
             elif always_compile(src, c_flags(src)) or not o.exists() or o.stat().st_mtime < src.stat().st_mtime:
                 # Recheck the complete freestanding compiler pin on every build.
-                subprocess.run(c_command(src, o, c_flags(src)), check=True)
+                compile_c(src, o, c_flags(src), check=True)
             objs.append((start, o))
     for s in sorted(ASM.glob("*.s")):
         a = int(s.stem, 16)
@@ -699,7 +756,7 @@ def report() -> None:
             # A ROM descriptor may have no PC-relative user. Use aligned
             # DIR32 locations to find such data. Its value and addend still
             # come exclusively from the ROM, as for other named pools.
-            for a in relocs:
+            for a in section_rel | relocs.keys():
                 if start <= a <= end - 4 and a % 4 == 0:
                     data[a] = data[a + 2] = True
         render_exact(start, end, set(), data, s)

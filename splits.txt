@@ -164,8 +164,7 @@
 0x02fdd8 c    src/eeprom.c
 0x030880 c    src/checksum_30880.c
 0x030d40 c    src/runtime_division.c
-0x03106c asm
-0x03127c c    src/runtime_strncmp.c
-0x0312ba asm
+0x03106c c    src/runtime_shift.c
+0x03127c c    src/runtime_right.c
 0x0313e4 c    src/runtime_memset.c
 0x0313fc bin  data

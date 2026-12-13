@@ -1,15 +1,17 @@
 {
-  "version": "1.2.0",
+  "version": "1.3.0",
   "sh2cc": {
     "__init__.py": "2d610c00639bada25b0533be7f0b8068c1543165e0a54d27dc1f252ae8abb6df",
-    "__main__.py": "45084075f3585371435248d5ef7d8f136a24120cdc0c6b1d04e8bb4c064f5de3",
+    "__main__.py": "4eeb5197179223bf9efc82b8092ff7b096333354a595a1238d3344359b165c5e",
     "division.py": "3759b9781723e46ef682affb2dc19b68a1da50bddc2bffbcc2b238f88334e835",
-    "expressions.py": "6db0201c30131e28d4a8957a605e2f18e2f2d998c51e6bd8a4e884d52709cbe9",
-    "frontend.py": "0fd66c0b2a4fc73535225b1667a5d3a690a2c7199024785e3557931d69e78974",
+    "expressions.py": "596baafec53b32f1063b7469bf372920ecf5984eaf9ffefdc368c4766ddcbfdd",
+    "frontend.py": "a11154e4d3454a1feceeab6aabadc486de9b73dee7bc21da9d1686f27ac90764",
     "inline.py": "f734bad88393a1a19dc347a006b618f19a1ed69c7dd533f09fdeab49f78288f8",
-    "leaf.py": "f66c500ac3567e73041b6d3787f20df66c3eb193a252cea2411d818186af47a0",
-    "lower.py": "55e2705f5643dcf4fd3515c09ee9f2579bb624965d640541e7551d82fd885df7",
+    "leaf.py": "0b9773d15f8003fbffabed12e6c0f109c64e66b85d9acced51433ac9b9a9604d",
+    "loops.py": "a4cdd09c69d0d6a8fd1f88bde1f5b60135e536cd20970bd11bbc1834c6b95fe3",
+    "lower.py": "43a5ae5e195b3cc5048d371f5d54c4f69cdfdafe43b55ce5df89eb6890fab53d",
     "products.py": "783eac9464650d4e4e36daef0b3b8ec07cd9877fe83aa8a81a56ec15d1e0310f",
+    "shifts.py": "eb932988bc018e7cb8d2c853ad2951761f44feab3ca1692cd08853e1fdb8c130",
     "target.py": "e7da7ad0cf5f4081dd5667270ab060a638e570c23fe786cbaf9d0d624b227fc6",
     "typesys.py": "2c27ff716073e8f722019e5b5b63726e54e115b5f2a5843a0742c98e4819a8ca"
   },

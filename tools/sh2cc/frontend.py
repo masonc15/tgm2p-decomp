@@ -30,6 +30,9 @@ class Mode:
     clear_by_xor: bool = False
     preserve_pair: bool = False
     regparm: bool = False
+    unroll: int = 0
+    tables: bool = False
+    share_right: bool = False
 
 
 def clean(source):
@@ -52,6 +55,7 @@ class Unit:
         self.arrays = {}
         self.entries = set()
         self.exported = set()
+        self.shared_dispatches = set()
         self.objects = {}
         self.registers = {}
         self.functions = {}

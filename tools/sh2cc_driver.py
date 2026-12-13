@@ -24,8 +24,8 @@ parser = find_spec("pycparser")
 if parser is None or parser.origin is None:
     raise SystemExit("install the pinned C parser from tools/sh2cc/requirements.txt")
 PARSER = Path(parser.origin).resolve().parent
-VERSION = "1.2.0"
-PIN_SHA256 = "1c448023722d81f949b71c78d09d4b3577fa92ec21ab098620350cb04656956b"
+VERSION = "1.3.0"
+PIN_SHA256 = "85e9fc0beee992317e901aede74359c825a462f7b6a1499a1d4a7122bf946115"
 
 
 def stage(name, directory, pins, scratch):
@@ -78,7 +78,7 @@ def compile_c(source, obj, flags):
         )
 
 
-def headers(src, include, work):
+def headers(src, include, work, overlay=None):
     """Compile included headers before SHC sees the caller, without changing it."""
     sources = re.findall(
         rb'^[ \t]*#[ \t]*include[ \t]+"inline/([a-zA-Z0-9_]+\.h)"[ \t]*\r?$',
@@ -92,7 +92,10 @@ def headers(src, include, work):
     serial = 0
     for header in sorted(set(sources)):
         filename = header.decode("ascii")
-        source = (include / filename).read_bytes()
+        path = include / filename
+        if overlay is not None and (overlay / filename).is_file():
+            path = overlay / filename
+        source = path.read_bytes()
         result = compile_c(source, None, [f"--sh2cc={VERSION}", "--shc-inline"])
         with (out / filename).open("x", encoding="ascii", newline="\r\n") as f:
             for name, prototype, body in json.loads(result):
@@ -106,6 +109,7 @@ def headers(src, include, work):
 
 if __name__ == "__main__":
     if sys.argv[1] == "--headers":
-        headers(Path(sys.argv[2]), Path(sys.argv[3]), Path.cwd())
+        overlay = Path(sys.argv[4]) if len(sys.argv) > 4 and sys.argv[4] else None
+        headers(Path(sys.argv[2]), Path(sys.argv[3]), Path.cwd(), overlay)
     else:
         compile_c(Path(sys.argv[1]).read_bytes(), Path(sys.argv[2]), sys.argv[3:])

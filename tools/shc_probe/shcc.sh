@@ -7,6 +7,8 @@ set -euo pipefail
 TOOLCHAIN="${TGM2P_TOOLCHAIN:-$([ -d /drive2/tgm2p ] && echo /drive2/tgm2p || echo "$HOME/tgm2p")}"
 COMPILERS="${SHC_COMPILERS:-$TOOLCHAIN/compilers}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
+INLINE_ROOT=""
+if [[ "$1" == "--inline-root" ]]; then INLINE_ROOT="$2"; shift 2; fi
 VER="$1"; OUT="$(realpath -m "$2")"; SRC="$(realpath "$3")"; shift 3
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
@@ -21,7 +23,7 @@ if grep -Eq '^[[:space:]]*#[[:space:]]*include[[:space:]]+"inline/' "$SRC"; then
 	# SHC receives only an interface. asmsh reads the standalone output
 	# of the separately pinned leaf compiler at the generated call sites.
 	"${PY:-$TOOLCHAIN/venv/bin/python}" -I -B "$HERE/../sh2cc_driver.py" --headers \
-		"$SRC" "$HERE/../../src/inline"
+		"$SRC" "$HERE/../../src/inline" "$INLINE_ROOT"
 	SHC_LIB=. SHC_TMP=. "$COMPILERS/wibo" ./shc.exe src.c \
 		-comment=nonest -cpu=sh2 -endian=big -sjis -string=const "$@" -code=asmcode -object=src.src \
 		> shc.log 2>&1 || { cat shc.log; exit 1; }

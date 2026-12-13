@@ -80,15 +80,19 @@ defined in another file) have no such limit.
 Code and initialized data run from RAM below `0x06060000`. `make mod` prints
 how much of that is left, about 170 KB for the unmodified game.
 
-## What stays assembly
+## Boot, runtime and fixed-point arithmetic
 
-The boot code at `0x400`, the SHC runtime helpers at the end of the code and
-three literal pool tails are still assembly. They are relinked symbolically
-and move with everything else, but can't be edited as C. The ranges the
-matching decompilation has not resolved are linked from the functionally
-equivalent C in `src/nonmatching/` (`splits_nonmatching.txt`), which is
-ordinary C and can be edited like the rest. That C is not byte-matching and
-never counts as matching coverage.
+All code ranges now have matching C, including boot and the runtime helpers.
+The mod build has no remaining replacements in `splits_nonmatching.txt`.
+Use [sh2cc's supported C subset](SH2CC.md) in those low-level files.
+Keep the first-line build options and the helpers' calling conventions.
+
+The string comparison in `src/runtime_strncmp.c` shares a link group with
+`src/runtime_right.c`. You can override either one by itself. The other
+member still comes from the base tree. A replacement `src/inline/fixed.h`
+in a mod directory changes the fixed-point multiply in every caller.
+The mod build recompiles dependent units even with a warm object cache.
+For a single caller, change that caller's C file instead.
 
 ## Checking that nothing changed
 

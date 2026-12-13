@@ -37,6 +37,7 @@ class Function(Expressions):
         self.loops = []
         self.exit = unit.fresh()
         self.returned = False
+        self.prefer_tst = False
 
     def parameters(self):
         args = self.f.decl.type.args
@@ -119,7 +120,10 @@ class Function(Expressions):
             self.vars[name] = Stored(ty, v.value, self.unit.fresh())
             return
         require(set(decl.storage) <= {"register", "auto"}, "unsupported local storage", decl)
-        v = Value(ty, self.regs.take())
+        # Keep the argument bank available for temporary values when locals
+        # live over a loop in the register calling convention.
+        bank = GPR[:4] if self.unit.mode.regparm else ()
+        v = Value(ty, self.regs.take(avoid=bank))
         if decl.init is not None:
             with self.regs.scratch():
                 self.assign_reg(v, decl.init)
@@ -173,7 +177,7 @@ class Function(Expressions):
             return False
         other = self.unit.fresh()
         self.branch(node.cond, other, False)
-        a = self.stmt(node.iftrue)
+        a = self.stmt(node.iftrue, last=last and not node.iffalse)
         if not node.iffalse:
             self.code.mark(other)
             return False
@@ -228,6 +232,11 @@ class Function(Expressions):
         elif isinstance(node, A.If):
             return self.if_statement(node, last)
         elif isinstance(node, (A.For, A.While, A.DoWhile)):
+            if last and self.unit.mode.regparm:
+                from .loops import forward_copy
+
+                if forward_copy(self, node):
+                    return False
             return self.loop(node)
         elif isinstance(node, A.Return):
             self.returned = True

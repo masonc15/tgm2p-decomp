@@ -164,6 +164,22 @@ class Expressions:
             ty = lhs.ty.promoted()
             self.code.shift("shll" if op == "<<" else "shar" if ty.signed else "shlr", const.value, dst)
             return Value(ty, dst)
+        if op in ("<<", ">>"):
+            ty = lhs.ty.promoted()
+            count = self.read(right)
+            require(count.ty.integer, "invalid variable shift", right)
+            loop, done = self.code.new(), self.code.new()
+            counter = self.regs.temp()
+            self.code.copy(count.reg, counter)
+            self.code.copy(lhs.reg, dst)
+            self.is_zero(counter)
+            self.code.emit("bt", done)
+            self.code.mark(loop)
+            self.code.shift("shll" if op == "<<" else "shar" if ty.signed else "shlr", 1, dst)
+            self.code.emit("dt", counter)
+            self.code.emit("bf", loop)
+            self.code.mark(done)
+            return Value(ty, dst)
         scale = lhs.ty.to.size if lhs.ty.to else 1
         if lhs.ty.to:
             require(op in ("+", "-") and scale, "invalid pointer operation")
@@ -335,7 +351,7 @@ class Expressions:
             self.code.emit("bt" if sense else "bf", label)
 
     def is_zero(self, reg):
-        if reg == ZERO and not self.unit.mode.regparm:
+        if reg == ZERO and not self.prefer_tst:
             self.code.emit("cmp/eq", imm(0), reg)
         else:
             self.code.emit("tst", reg, reg)

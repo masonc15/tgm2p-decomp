@@ -1,4 +1,4 @@
-# sh2cc 1.2.0
+# sh2cc 1.3.0
 
 This project includes a small freestanding C compiler for big-endian SH-2.
 It is a new implementation developed during reconstruction. Its scheduling,
@@ -17,6 +17,8 @@ The existing build also requires the original game EPROMs and SHC.
 "$PY" -m pip install --no-deps --only-binary=:all: --require-hashes -r tools/sh2cc/requirements.txt
 make split check report
 "$PY" -m unittest discover -s tools -p 'test_sh2cc.py' -v
+"$PY" -m unittest discover -s tools -p 'test_runtime.py' -v
+"$PY" -m unittest discover -s tools -p 'test_fixed.py' -v
 ```
 
 The driver checks the SHA-256 of the compiler manifest and the exact Python
@@ -80,6 +82,19 @@ diagnostic. Use the stock compiler for ordinary game units.
   to a machine word is supported when both operands fit in signed words.
   See the [arithmetic checks](research/2026-12-13-runtime-division.md).
 
+* Variable shifts normally use a counted loop. `--table-shifts` selects
+  a table for a single shift returned from a private leaf when the value
+  and count arrive in R0 and R1. The compiler recognizes optional guards
+  on negative and large counts. It derives signed byte displacements from
+  labels on the shift chains. `--share-right` lets signed right shifts
+  transfer to the logical implementation for nonnegative words. Link one
+  logical provider translation unit per temporary register convention.
+  Multiple logical functions in that file share one exported dispatch.
+* `--unroll N` selects groups of 1 through 16 transfers for a terminal
+  forward copy loop. Each load precedes the matching store. The loop
+  still tests the end pointer after each element, including short tails.
+  [Copy and shift checks](research/2026-12-13-runtime-shifts.md) include
+  overlapping ranges and unrelated programs.
 * Static inline leaves in `src/inline/` take up to four 32-bit integers
   in the ordinary ABI. An external call is unnecessary. The driver emits
   each leaf separately and gives SHC a temporary `inline_asm` declaration
@@ -91,6 +106,14 @@ diagnostic. Use the stock compiler for ordinary game units.
   `unsigned long long` before multiplication to request widening.
 
 ## Changes
+
+### 1.3.0 · 2026-12-13
+
+Add variable shifts, shared dispatch and forward copy loop unrolling.
+Link adjacent whole C objects with their native alignment. Let mod builds
+override each group member and shared inline header independently, and
+record the defining file for each function. The original 1,638 runtime
+bytes now all have verified source.
 
 ### 1.2.0 · 2026-12-13
 

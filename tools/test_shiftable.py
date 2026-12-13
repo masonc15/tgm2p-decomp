@@ -242,6 +242,49 @@ class SourceBuildTests(unittest.TestCase):
             checked += 1
         self.assertGreater(checked, 50)
 
+    def test_mod_can_replace_one_group_member_at_a_time(self):
+        import shiftable
+        import test_sh2cc
+
+        head = "src/runtime_strncmp.c"
+        tail = "src/runtime_right.c"
+        def owners(layout):
+            return {name: src for name, _, _, src in layout["functions"]}
+
+        self.assertEqual(owners(self.layout)["f_3127c"], head)
+        self.assertEqual(owners(self.layout)["_sftrl"], tail)
+        first = (ROOT / head).read_text().splitlines()[0]
+        changed = first + "\nint f_3127c(const char *a, const char *b, unsigned long n) { return 57; }\n"
+        mod = self.mod({head: changed})
+        data, layout = shiftable.build_shiftable([], self.out, source=True, mod=mod)
+        self.assertEqual(owners(layout)["f_3127c"], str(mod.resolve() / head))
+        self.assertEqual(owners(layout)["_sftrl"], tail)
+        self.assertTrue(self.data != data, "the preceding file did not change")
+        address = next(a for name, _, a, _ in layout["functions"] if name == "f_3127c")
+        vm, offset, size = layout["sections"][".text"]
+        cpu = test_sh2cc.CPU(data[offset:offset + size], vm)
+        self.assertEqual(cpu.call(address, 0, 0, 0), 57)
+        mod = self.mod({tail: (ROOT / tail).read_text().replace("1102", "1263")})
+        data, layout = shiftable.build_shiftable([], self.out, source=True, mod=mod)
+        self.assertEqual(owners(layout)["f_3127c"], head)
+        self.assertEqual(owners(layout)["_sftrl"], str(mod.resolve() / tail))
+        self.assertTrue(self.data != data, "the second file did not change")
+        self.assertEqual(layout["sections"], self.layout["sections"])
+        again, _ = shiftable.build_shiftable([], self.out, source=True)
+        self.assertEqual(again, self.data)
+
+    def test_mod_can_override_shared_inline_header(self):
+        import shiftable
+        header = "src/inline/fixed.h"
+        content = (ROOT / header).read_text()
+        mod = self.mod({header: content.replace("<< 16", "<< 17")})
+        changed, _ = shiftable.build_shiftable([], self.out, source=True, mod=mod)
+        self.assertTrue(changed != self.data, "the modified inline header had no effect")
+        # Reuse the same object cache for both the edited and restored header.
+        (mod / header).write_text(content)
+        restored, _ = shiftable.build_shiftable([], self.out, source=True, mod=mod)
+        self.assertEqual(restored, self.data)
+
     def test_example_mod_adds_code_and_variables(self):
         import shiftable
         data, layout = shiftable.build_shiftable([], self.out, source=True, mod=ROOT / "mods" / "example")

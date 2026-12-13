@@ -1,30 +1,31 @@
 # Compiler runtime exceptions
 
-The original 1,638-byte exception budget remains fixed. Full matching C
-requires every byte of both ranges to be verified from source. The build
-and frontier check each conversion against the [runtime proof](tools/runtime_proof.py).
-Assembly still counts as assembly in the 200,698-byte denominator.
+All **1,638 bytes** of the original two exceptions are now verified from C.
+**Zero bytes** retain an assembly exception. The [runtime verifier](tools/runtime_proof.py)
+checks the original interval hashes, reviewed C source hashes, object contents,
+entry points, relocations and linked bytes. The build and frontier both run it.
 
-| ROM interval | Bytes | Current status |
+| ROM interval | Bytes | Source and evidence |
 |---|---:|---|
-| [0x030d40, 0x03106c) | 812 | [Verified C](docs/research/2026-12-13-runtime-division.md) |
-| [0x03106c, 0x03127c) | 528 | Runtime assembly |
-| [0x0312ba, 0x0313e4) | 298 | Runtime assembly |
+| [0x030d40, 0x03106c) | 812 | [Division and remainder](docs/research/2026-12-13-runtime-division.md) |
+| [0x03106c, 0x03127c) | 528 | [Forward copy, left shift and arithmetic right shift](docs/research/2026-12-13-runtime-shifts.md) |
+| [0x0312ba, 0x0313e4) | 298 | [Alignment, short remainder and logical right shift](docs/research/2026-12-13-runtime-shifts.md) |
 
 ## Original boundaries
 
-ROM ranges are half-open:
+The historical regions remain `[0x030d40, 0x03127c)` (1,340 bytes) and
+`[0x0312ba, 0x0313e4)` (298 bytes). The intermediate milestone covered
+199,060 / 200,698 bytes (99.183848%). Completing both regions brings the
+same measure to 200,698 / 200,698 bytes.
 
-```text
-0x030d40–0x03127c  1,340 bytes  private-ABI division, remainder, shifts and their tables
-0x0312ba–0x0313e4    298 bytes  alignment, 16-bit remainder, logical right shift and its table
-```
+The 62-byte string comparison at `0x03127c` is ordinary SHC code. The
+linker groups it with the next C object. Its end at `0x0312ba` needs two
+bytes of erased-ROM fill to align that object's text to four bytes. This
+alignment belongs to the original 298-byte interval. Only those 298 bytes
+enter the runtime total from the 360-byte group. Neither the string comparison
+nor the memory fill at `0x0313e4` contributes to that total.
 
-These exceptions total **1,638 bytes**. With only these exceptions remaining, linked C would cover **199,060 / 200,698 bytes (99.183848%)**, not 100%. Completion still requires `make split check` to pass both original ROM SHA-1 checks and `make report` to verify the actual linked C coverage. Any other remaining assembly is unresolved work, not an implicit exception.
-
-The ordinary-C string comparison routine at `0x3127c–0x312ba` and memory-fill routine at `0x313e4–0x313fc` are deliberately excluded from the exceptions. Their C candidates match the respective instruction spans. The original `0xffff` alignment halfword at `0x312ba` stays within the assembly exception rather than being counted as C.
-
-## Evidence
+## Why a separate compiler was necessary for this build
 
 `symbols.txt` identifies the SHC division, remainder and shift helper addresses. `README.md` identifies the runtime block beginning at ROM `0x30d40`. Disassembly of that routine starts with `tst r0,r0` and uses the dividend in `r1`; the arithmetic helpers use a private register convention, not ordinary C parameters.
 
@@ -32,4 +33,6 @@ The local SHC manual, `refs/shc_manual_1997.txt`, documents ordinary parameter a
 
 The diagnostic `tools/shc_probe/cases/inline_goal/runtime_30d40_probe.c` was compiled with SHC v5.0r32, `-macsave=1 -optimize=1 -speed`. It uses `R4/R5` parameters and emits a relocation to `__divls` at object offset `0x28`: ordinary C division calls the original helper rather than implementing its private ABI. This is evidence of the supported-toolchain obstacle, not a proof about every hypothetical compiler.
 
-No new assembly implementation is authorized by these exceptions. Preserve the original runtime bytes.
+[sh2cc](docs/SH2CC.md) implements the private register calling convention.
+The source uses C operations. The compiler generates SH-2 instructions from
+the typed expressions, without access to the reference program.

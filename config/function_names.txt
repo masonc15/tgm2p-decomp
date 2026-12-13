@@ -35,3 +35,9 @@ _divlu                  0x030df4
 _divws                  0x030e9c
 _modls                  0x030eec
 _modlu                  0x030fb4
+_slow_mvn               0x03106c
+_sftl                   0x0310c4
+_sftra                  0x031184
+_modws                  0x0312bc
+_sftrl                  0x031344
+_sh2cc_lshr32_r2        0x031350

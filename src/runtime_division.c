@@ -1,4 +1,4 @@
-/* rom: 0x30d40 len: 0x32c func: _divls flags: --sh2cc=1.2.0 --regparm */
+/* rom: 0x30d40 len: 0x32c func: _divls flags: --sh2cc=1.3.0 --regparm */
 /* SH-2 compiler support. The first argument of a division is the divisor.
  * Widen signed division so INT_MIN / -1 has a well-defined low word.
  * Word operations use only the low half of each input. */

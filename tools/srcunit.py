@@ -40,7 +40,7 @@ DEFAULT_FLAGS = ["-macsave=1", "-optimize=1", "-speed"]
 R_SH_DIR32 = 1
 
 
-def compile_cached(src: Path, obj: Path, flags) -> Path:
+def compile_cached(src: Path, obj: Path, flags, *, overlay=None, owners=None) -> Path:
     """Compile the unit, revalidating freestanding sources and compiler pins every time."""
     key = hashlib.sha256(src.read_bytes() + b"\0" + " ".join(flags).encode() + b"\0" +
                          build.SHC_VERSION.encode()).hexdigest()
@@ -50,8 +50,7 @@ def compile_cached(src: Path, obj: Path, flags) -> Path:
     obj.parent.mkdir(parents=True, exist_ok=True)
     stamp.unlink(missing_ok=True)
     obj.unlink(missing_ok=True)
-    r = subprocess.run(build.c_command(src, obj, flags),
-                       capture_output=True, text=True)
+    r = build.compile_c(src, obj, flags, overlay=overlay, owners=owners, capture_output=True, text=True)
     if r.returncode or not obj.exists():
         raise SystemExit(f"{src}: compiler failed:\n{(r.stdout + r.stderr)[-3000:]}")
     stamp.write_text(key)

@@ -620,7 +620,10 @@ def analyse():
     all_entries |= set(cent) | set(rent)
     # Learn only from SHC. Keep reconstructions of originally hand-coded
     # functions as separate probes, including after they have matched.
-    other = [(a, b) for a, b, k, path in build.read_splits()
+    # A linker group can start with an ordinary SHC member. Keep that
+    # function in the controls and classify the private ABI separately.
+    first = {u.start: u.runtime_start for u in build.runtime_proof.UNITS}
+    other = [(first.get(a, a), b) for a, b, k, path in build.read_splits()
              if k == 'c' and build.freestanding(build.c_flags(ROOT / path))]
     neg = []
     for a in sorted(cent):

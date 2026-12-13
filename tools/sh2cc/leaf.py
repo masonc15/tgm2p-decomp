@@ -155,7 +155,9 @@ def guarded(fn, guard, fast):
         use = fn.uses(guard.cond, r) or fn.uses(slow, r)
         (header if use else late).append(ext)
     code.ops = header
+    fn.prefer_tst = True
     fn.branch(guard.cond, entry, True)
+    fn.prefer_tst = False
     test = code.ops
     code.ops = late
     fn.stmt(fast, last=True)
@@ -208,6 +210,12 @@ def compile_leaf(fn):
     code = fn.code
     code.fill = None
     items = fn.f.body.block_items or []
+    if fn.unit.mode.tables:
+        from .shifts import Shift, Table
+
+        plan = Shift.analyze(fn, items)
+        if plan:
+            return Table(fn, plan).generate()
     if (
         len(items) == 2
         and isinstance(items[0], A.If)
@@ -224,6 +232,10 @@ def compile_leaf(fn):
         if fn.returned:
             code.mark(fn.exit)
         saved = (set(GPR[2:15]) - fn.regs.permanent) & regs_used(code.ops)
+        # Whole-frame prologues keep a contiguous save area, except for fixed
+        # registers. Shrink-wrapped exits above save each live set separately.
+        if saved:
+            saved = set(GPR[2 : max(saved).index + 1]) - fn.regs.permanent
         code.ops = [push(r) for r in sorted(saved)] + code.ops + epilogue(saved)
     require(not fn.refs - fn.defined, "undefined label", fn.f)
     return code.render(

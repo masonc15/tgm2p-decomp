@@ -1,5 +1,22 @@
 # TGM2+ matching decompilation goal
 
+## Full code match · 2026-12-13
+
+**200,698 / 200,698 (100.000000%)** with zero assembly ranges and both original
+EPROM hashes. The final gain adds 528 bytes for the forward copy and two shifts,
+plus 298 bytes for alignment, short remainder and logical right shift. The
+62-byte string comparison beside that interval was already counted. All
+1,638 original runtime bytes now pass [independent checks](RUNTIME_EXCEPTIONS.md).
+The denominator is unchanged. All 731 functions match and all 165 objdiff
+units are complete.
+
+The project uses unmodified SHC plus [sh2cc 1.3.0](docs/SH2CC.md), a pinned
+compiler developed here for boot, private calling conventions and the inline
+multiply. See the [verification record](docs/research/2026-12-13-runtime-shifts.md)
+for coverage boundaries, behavioural checks and reproduction steps. See
+[modding](docs/MODDING.md) for building changed code. Entries below are
+historical checkpoints.
+
 ## Effect sprite f_20a9c matches — 2026-11-20
 
 Coverage increased **158,556 → 158,692 / 200,698 C bytes, 79.0023% →

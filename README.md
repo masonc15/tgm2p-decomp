@@ -1,21 +1,35 @@
 # tgm2p-decomp
 
-For ongoing work, start with [AGENTS.md](AGENTS.md) and the
-[decompilation workflow](docs/DECOMP_WORKFLOW.md). The
-[TH04 workflow review](docs/research/2026-10-10-th04-workflow-review.md) records
-the methods adopted on 2026-10-10. Generate the current work queue with
-`tools/frontier.py`; historical progress figures below are not the live baseline.
+**200,698 / 200,698 code bytes matched from C (100.000000%).** Both
+program EPROMs reproduce exactly. The [split map](splits.txt) has zero
+assembly ranges, including the [original 1,638 runtime bytes](RUNTIME_EXCEPTIONS.md).
+The independent objdiff report counts 165 complete units and 731 matched
+functions.
 
 A matching-decompilation effort for *Tetris: The Absolute – The Grand Master 2 Plus* (Arika, 2000), the Psikyo PS5V2 arcade board version. The target is the 1 MB big-endian SH-2 program held in `2b.u21` + `1b.u22`. ROMs are not included; `roms` is a symlink you point at your own verified set (`mame -verifyroms tgm2p` should say it's good).
 
-The [boot ROM](docs/research/2026-12-13-boot.md),
-[division helpers](docs/research/2026-12-13-runtime-division.md) and
-[fixed-point multiply](docs/research/2026-12-13-fixed.md) use
-[sh2cc 1.2.0](docs/SH2CC.md), a separate C compiler developed for this project.
-Its source, hashes, negative tests and independent GCC execution check are
-included. The SHC version evidence below concerns the original game code.
+## What the match means
 
-## Which compiler built this ROM
+This is a byte-exact C reconstruction using two compilers. The game uses
+unmodified Hitachi SHC v5.0r32. The [boot and exception code](docs/research/2026-12-13-boot.md),
+[division](docs/research/2026-12-13-runtime-division.md),
+[copy and shifts](docs/research/2026-12-13-runtime-shifts.md) and
+[inline fixed-point multiply](docs/research/2026-12-13-fixed.md) use
+[sh2cc 1.3.0](docs/SH2CC.md), a pinned compiler developed for this project.
+The multiply is a C header. A temporary SHC `inline_asm` declaration includes
+the second compiler's output at 49 sites. No instruction is handwritten in
+the maintained game source.
+
+The result establishes the bytes and their source provenance. It does not
+establish the original authors' choice of source language for boot or the
+compiler library. Some C depends on SHC-specific behaviour. For an editable
+build, see the [modding guide](docs/MODDING.md). For reproducibility, see the
+[verification record](docs/research/2026-12-13-runtime-shifts.md).
+
+The following notes describe historical experiments. For the current totals run
+`make status` after `make split check report`.
+
+## Evidence for the original game compiler
 
 The game was built with **Hitachi SHC v5.0, Release 32**, targeting `-cpu=sh2 -endian=big`, with optimization chosen per source file. Releases 26, 28 and 31 produce byte-identical output on every probe so far, so the evidence can't separate them from Release 32. Release 32 is simply the newest of the four, and it's the one the decomp.me patch uses. Release 10 and all six v5.1 releases are ruled out. GCC (the `cygnus-2.7-96Q3` build decomp.me offers for Saturn) is ruled out on sight: its prologues differ, and it never saves MACL.
 
@@ -168,13 +182,22 @@ Install the pinned parser once in the toolchain environment.
 make split check report
 ~~~
 
-`make check` (on phrixus or nuada; see [docs/WORKSPACE.md](docs/WORKSPACE.md)) rebuilds the whole program ROM from source, then splits the result back into `2b.u21` and `1b.u22` and compares them against the original EPROM dumps by SHA-1. It also prints how much of the code is in C.
+`make check` (see [workspace setup](docs/WORKSPACE.md)) rebuilds the whole program ROM from source, then splits the result back into `2b.u21` and `1b.u22` and compares them against the original EPROM dumps by SHA-1. It also prints how much of the code is in C.
 
-`splits.txt` is the map. Each line gives a start address and what builds that stretch of ROM: `asm`, `c` (with its source file) or `bin`, and each segment runs to the next line's address. The vectors (`0x0`–`0x400`) and everything after the code (`0x313fc` onward, starting with what looks like the RAM-copy table) are included as binary. The code in between is disassembled by `tools/build.py split` into `asm/*.s`. Those files are generated, not committed, and hold real instructions with labels for branch targets and literal pools. Any halfword the assembler can't reproduce exactly, mostly data tables inside the code, falls back to a raw `.short`.
+The map assigns 163,928 bytes to 126 whole `c` units, 8,010 bytes to six
+`c-prefix` units and 28,760 bytes to 33 `c-range` units. Every range ends at
+the next start address. Context compiled only to reproduce SHC scheduling
+and pool placement earns no credit. The three `bin` spans are unchanged.
+They contain the vectors before `0x400`, a two-byte gap at `0x1dc76` and
+the data from `0x313fc` to the end of the image. The matching build still
+requires the original ROMs for these bytes and for verification.
 
-To move a function into C, write the source with the usual `/* rom: ... flags: ... */` first-line header and get it to 100% with the probe. Then add a `c` line for its range to `splits.txt` and run `make split check`. An ordinary `c` range must contain the code and pools emitted by its compiler unit. Calls from retained assembly into fixed-address C are fine. A compiler-generated prefix with shared literals beyond its end can instead use the explicitly verified `c-prefix` mode described below. External names follow a convention the build resolves without any table: `f_2b4e8` is the function at ROM `0x2b4e8` (linked at its RAM address), `d_3afb4` is ROM data at `0x3afb4`, and `g_6060022` is whatever lives at `0x06060022`. Anything else goes in `symbols.txt`. The linker script asserts every segment starts at its ROM address, so a C unit that comes out a different size fails loudly rather than shifting everything after it. Breaking a matched file on purpose (a one-byte change in `src/eeprom.c`, or a wrong address in `symbols.txt`) makes the check fail, which is the point.
+Every segment start and region end has a linker assertion. Unit sizes,
+symbols and relocations must agree. External names such as `f_2b4e8`,
+`d_3afb4` and `g_6060022` identify a function, ROM data and a RAM address.
+Other bindings are in `symbols.txt`.
 
-`make report` writes an `objdiff.json` and a progress report (`build/report.json`) with [objdiff](https://github.com/encounter/objdiff), the format [decomp.dev](https://decomp.dev) reads. Every asm file is a unit with a target only, labelled at each function start `fn.py` finds. Every C file is a unit whose target is rendered from the ROM, with the C object's function names and the literal-pool words written as their `symbols.txt` symbols, so objdiff pairs the functions and compares relocations as well as bytes. The same `objdiff.json` also opens in the objdiff GUI.
+`make report` writes an `objdiff.json` and a progress report (`build/report.json`) with [objdiff](https://github.com/encounter/objdiff), the format [decomp.dev](https://decomp.dev) reads. Each linked unit has a target rendered from the ROM, with the C object's function names and the literal-pool words written as their `symbols.txt` symbols, so objdiff pairs the functions and compares relocations as well as bytes. The same `objdiff.json` also opens in the objdiff GUI.
 
 CI (`.github/workflows/build.yml`) runs `make check` and `make report` on every push to `main` and uploads the report as the `tgm2p_report` artifact, which is what decomp.dev picks up. The ROM can't live in the repo, so the job runs inside a private container image, `ghcr.io/masonc15/tgm2p-build`, that holds the two program ROM halves plus the toolchain. `tools/ci/Dockerfile` builds it, with every download pinned by hash to the copies used on nuada. Pull requests from forks can't pull that image, so their builds are skipped. decomp.dev has no platform for arcade games yet; [decomp.dev#50](https://github.com/encounter/decomp.dev/pull/50) adds one, and the project can be registered once that's live.
 
@@ -470,7 +493,7 @@ pass. Detailed source/test pins and preserved interim receipts are in
 
 ## Layout and tools
 
-Builds run on phrixus (toolchain in `~/tgm2p`) or nuada (`/drive2/tgm2p`). Each toolchain root holds the SHC compilers, wibo, `rof2elf`, objdiff-cli, the permuter, the Python venv and Ghidra 12.1.4. [docs/WORKSPACE.md](docs/WORKSPACE.md) covers both hosts; `. tools/env.sh` sets up a shell and `make status` prints where things stand.
+Development builds run on phrixus (toolchain in `~/tgm2p`). Nuada hosts the dashboard. Each toolchain root holds the SHC compilers, wibo, `rof2elf`, objdiff-cli, the permuter, the Python venv and Ghidra 12.1.4. [docs/WORKSPACE.md](docs/WORKSPACE.md) covers both hosts; `. tools/env.sh` sets up a shell and `make status` prints where things stand.
 
 - `tools/mod.py build|check` is the mod build behind `make mod` and `make mod-check`; `tools/srcunit.py` turns a compiled source into a unit linked by name, and `tools/shiftable.py build --source` links them ([docs/research/2026-11-17-mod-build.md](docs/research/2026-11-17-mod-build.md)).
 - `tools/interleave.py` joins the two EPROM halves into `build/prog.bin` and splits a rebuilt image back apart, checking SHA-1s.

@@ -125,6 +125,7 @@ STACK_ROOM = 0x10000   # kept free below it in a build that adds variables
 class Unit:
     def __init__(self, start, end, kind, section, arg=None):
         self.start, self.end, self.kind, self.section, self.arg = start, end, kind, section, arg
+        self.owners = {}   # source of each global symbol within a group of C objects
         self.pad_before = 0
         self.obj = None
         self.source = False   # mod build: linked from freshly compiled C, by symbol
@@ -941,7 +942,7 @@ def function_map(us, symbols):
     for a, n in sorted(names.items()):
         u = unit_of(us, a)
         if n in symbols:
-            src = source_path(u.arg)
+            src = u.owners.get(n) or source_path(u.arg)
             out.append([n[1:], a, symbols[n], str(src.relative_to(ROOT)) if src.is_relative_to(ROOT) else str(src)])
     return out
 
@@ -1000,7 +1001,8 @@ def plan_sources(us, out):
         src = source_path(u.arg)
         if u.arg not in objs:
             o = srcunit.compile_cached(src, out / "obj" / (src.stem + ".o"),
-                                       build.c_flags(src) or srcunit.DEFAULT_FLAGS)
+                                       build.c_flags(src) or srcunit.DEFAULT_FLAGS,
+                                       overlay=OVERLAY, owners=u.owners)
             objs[u.arg] = srcunit.Obj(o)
         # a file is linked whole only when one unit owns all of it
         p = srcunit.Plan(u, objs[u.arg], u.kind == "c" and uses[u.arg] == 1, entry_of,
@@ -1025,7 +1027,7 @@ def compile_mods(out: Path, original, numbers):
         if (ROOT / rel).exists():
             continue
         o = srcunit.compile_cached(src, out / "obj" / "new" / ("_".join(rel.with_suffix("").parts) + ".o"),
-                                   build.c_flags(src) or srcunit.DEFAULT_FLAGS)
+                                   build.c_flags(src) or srcunit.DEFAULT_FLAGS, overlay=OVERLAY)
         check_address_literals(o, str(rel), original, numbers)
         objs.append(o)
     return objs

@@ -46,7 +46,7 @@ def main():
     if report.exists():
         m = json.loads(report.read_text())["measures"]
         c = int(m["matched_code"])
-        stale = newest([ROOT / "splits.txt", *(ROOT / "src").glob("*.c")]) > report.stat().st_mtime
+        stale = newest([ROOT / "splits.txt", *(ROOT / "src").rglob("*.[ch]")]) > report.stat().st_mtime
         print(f"\ncoverage  {c:,} / {TOTAL:,} C bytes = {100 * c / TOTAL:.4f}%"
               f"{'   (report older than src/ or splits.txt: run make report)' if stale else ''}")
         print(f"remaining {TOTAL - c:,} bytes to full matching C")
@@ -63,8 +63,11 @@ def main():
           f"{summary['approved_asm_bytes']:,} runtime bytes")
     queue = summary["queue"]
     queue.sort(key=lambda r: -r["asm_bytes"])
-    print(f"\n{len(queue)} unresolved ranges; largest {min(args.top, len(queue))}"
-          " (hypotheses: config/frontier_routes.json, evidence paths below):")
+    if not queue:
+        print("0 unresolved ranges")
+    else:
+        print(f"\n{len(queue)} unresolved ranges; largest {min(args.top, len(queue))}"
+              " (hypotheses: config/frontier_routes.json, evidence paths below):")
     for r in queue[: args.top]:
         hyps = r.get("hypotheses", [])
         states = ", ".join(sorted({h.get("state", "?") for h in hyps})) or "no recorded hypothesis"

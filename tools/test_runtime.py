@@ -2,9 +2,11 @@
 
 import itertools
 import json
+import os
 import random
 import re
 import shutil
+import subprocess
 import tempfile
 import unittest
 from dataclasses import replace
@@ -156,8 +158,222 @@ class ArithmeticTests(unittest.TestCase):
         self.assertTrue(all(n == "_some_other_word" for p, t, n, d in moved))
 
 
+def link(programs, origin):
+    """Exercise independent applications, without split metadata or a ROM."""
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        objects = []
+        for i, (src, flags) in enumerate(programs):
+            obj = root / f"unit{i}.o"
+            helpers.driver.compile_c(src, obj, helpers.FLAGS + flags)
+            objects.append(obj)
+        out = root / "program.elf"
+        subprocess.run(
+            ["sh-elf-ld", f"-Ttext={origin:#x}", "-e", hex(origin), "-o", out, *objects], check=True
+        )
+        code, entries, rel = helpers.inspect(out)
+        if rel:
+            raise AssertionError("unresolved shift table")
+        return code, entries
+
+
+@unittest.skipUnless(shutil.which("sh-elf-as"), "needs SH binutils")
+class LoopTests(unittest.TestCase):
+    def test_unrelated_shifts_and_cross_object_dispatch(self):
+        left = b"""
+        unsigned extend(unsigned a, int n) {
+            if(n <= -1) return 1034;
+            if(n > 31) return 37;
+            return a << n;
+        }
+        int reduce(int word, int offset) {
+            if (offset >= 32) return word < 0 ? -643 : 1040;
+            if (offset < 0) return word;
+            return word >> offset;
+        }
+        unsigned mix(unsigned a, int n) {
+            if(n < 1) return 791;
+            if(n >= 29) return a;
+            return (a >> n) ^ (a << (32 - n));
+        }
+        """
+        right = b"""
+        unsigned extract(unsigned bits, int places) {
+            if(places < 0) return 0;
+            if(places >= 32) return 0x89123456u;
+            return bits >> places;
+        }
+        unsigned narrow(unsigned a, int n) {
+            if(n < 0) return a;
+            if(n > 31) return 127;
+            return a >> n;
+        }
+        """
+        rng = random.Random(157003)
+        values = [0, 1, 0x8765, 0xFFFFFFFF, 0x80000000, 0x7FFFFFFF] + [
+            rng.getrandbits(32) for _ in range(23)
+        ]
+        counts = [-(1 << 31), -91, *range(-2, 35), 0x7FFFFFFF]
+        modes = [
+            [],
+            ["--regparm"],
+            ["--regparm", "--table-shifts"],
+            ["--regparm", "--table-shifts", "--share-right"],
+            ["--regparm", "--table-shifts", "--share-right", "--reserve", "2"],
+        ]
+        for i, mode in enumerate(modes):
+            address = 0x8010 + 0x1100 * i
+            sources = [left, right] if i % 2 else [right, left]
+            data, fn = link([(s, mode) for s in sources], address)
+            cpu = (RegisterCPU if mode else helpers.CPU)(data, address)
+            if "--share-right" in mode:
+                slot = 3 if "--reserve" in mode else 2
+                self.assertIn(f"__sh2cc_lshr32_r{slot}", fn)
+            for a, n in itertools.product(values, counts):
+                x = sh.s32(a)
+                expected = {
+                    "_extend": 1034 if n < 0 else 37 if n >= 32 else a << n,
+                    "_reduce": x if n < 0 else (-643 if x < 0 else 1040) if n >= 32 else x >> n,
+                    "_mix": 791 if n < 1 else a if n >= 29 else (a >> n) ^ (a << (32 - n)),
+                    "_extract": 0 if n < 0 else 0x89123456 if n >= 32 else a >> n,
+                    "_narrow": a if n < 0 else 127 if n > 31 else a >> n,
+                }
+                for key, value in expected.items():
+                    self.assertEqual(
+                        cpu.call(fn[key], a, n & sh.MASK), value & sh.MASK, (mode, key, a, n)
+                    )
+
+    def test_copy_width_tail_and_aliasing(self):
+        program = b"""
+        void transport(unsigned length, T *out, const T *in) {
+            if (length) {
+                const T *limit = in + length;
+                do *out++ = *in++; while (limit > in);
+            }
+        }
+        void alter(unsigned n, T *a, const T *b) {
+            if (n) {
+                const T *stop = b + n;
+                do *a++ = *b++ ^ 3; while (b < stop);
+            }
+        }
+        """
+        rng = random.Random(4135)
+        base = 0x20040
+        for width, ty in [(1, b"unsigned char"), (2, b"short"), (4, b"unsigned")]:
+            program_t = program.replace(b"T", ty)
+            variants = set()
+            for group in (0, 1, 2, 4, 7, 16):
+                flags = ["--regparm"] + (["--unroll", str(group)] if group else [])
+                code, fn, rel = helpers.compile_source(program_t, helpers.FLAGS + flags)
+                self.assertFalse(rel)
+                variants.add(code)
+                cpu = RegisterCPU(code)
+                for n, delta in itertools.product([0, 1, 2, 6, 7, 8, 15, 16, 17, 35], (-3, 0, 1, 4, 40)):
+                    initial = rng.randbytes(96 * width)
+                    for name, xor in [("_transport", 0), ("_alter", 3)]:
+                        cpu.mem.b.update(enumerate(initial, base))
+                        expected = bytearray(initial)
+                        src, dst = 8 * width, (8 + delta) * width
+                        cpu.call(fn[name], n, base + dst, base + src)
+                        for pos in range(0, n * width, width):
+                            i, j = pos + src, pos + dst
+                            expected[j : j + width] = expected[i : i + width]
+                            expected[j + width - 1] ^= xor
+                        self.assertEqual(
+                            bytes(cpu.mem.b[i] for i in range(base, base + len(initial))),
+                            expected,
+                            (width, group, n, delta, name),
+                        )
+            self.assertEqual(len(variants), 6)
+
+
 @unittest.skipUnless(READY, "needs make split check report")
 class RuntimeTests(unittest.TestCase):
+    def test_runtime_partition_and_complete_report(self):
+        self.assertEqual([u.runtime_size for u in proof.UNITS], [812, 528, 298])
+        self.assertEqual(sum(b - a for a, b, _ in proof.REGIONS), 1638)
+        segments = build.read_splits()
+        self.assertEqual(proof.partition(segments, build.fn.ROM), 0)
+        self.assertFalse(any(kind == "asm" for _, _, kind, _ in segments))
+        measures = json.loads((ROOT / "build/report.json").read_text())["measures"]
+        for kind in ("code", "functions", "units"):
+            total = int(measures["total_" + kind])
+            self.assertGreater(total, 0)
+            if kind != "functions":
+                self.assertEqual(int(measures["complete_" + kind]), total)
+            if kind != "units":
+                self.assertEqual(int(measures["matched_" + kind]), total)
+
+    def test_predecessor_is_verified_separately(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "build").symlink_to(ROOT / "build", target_is_directory=True)
+            (root / "src").mkdir()
+            for unit in proof.UNITS:
+                shutil.copyfile(ROOT / unit.source, root / unit.source)
+            group = next(u for u in proof.UNITS if u.preceding)
+            source, length, digest, _ = group.preceding
+            (root / source).write_bytes((ROOT / source).read_bytes() + b"\n")
+            with self.assertRaisesRegex(ValueError, "unreviewed preceding source"):
+                proof.verify(build.read_splits(), build.fn.ROM, root)
+            obj = ROOT / "build/obj" / (Path(group.source).stem + ".o")
+            bad = replace(group, preceding=(source, length, digest, "0" * 64))
+            with self.assertRaisesRegex(ValueError, "preceding C text"):
+                proof.verify_object(bad, obj)
+            offset, section, addend = group.relocations[-1]
+            self.assertEqual(section, ".text")
+            for tail in [(offset, ".data", addend), (offset, section, addend + 2)]:
+                with self.assertRaisesRegex(ValueError, "relocation set"):
+                    proof.verify_object(
+                        replace(group, relocations=group.relocations[:-1] + (tail,)), obj
+                    )
+
+    @unittest.skipUnless(os.getenv("PREFIX_COMPILE_TESTS"), "needs SHC")
+    def test_direct_link_of_unmodified_compiler_outputs(self):
+        unit = next(u for u in proof.UNITS if u.preceding)
+        with tempfile.TemporaryDirectory() as tmp:
+            work = Path(tmp)
+            tail = work / "tail.c"
+            head = work / unit.preceding[0].split("/")[-1]
+            shutil.copyfile(ROOT / unit.source, tail)
+            text = (ROOT / unit.preceding[0]).read_text()
+            # The original comparison and two unrelated small C predecessors
+            # exercise both aligned and unaligned ends of the first object.
+            gaps = set()
+            for body in [text, "void small(void) {}", "int other(int n) { return n+3; }"]:
+                head.write_text(body if body == text else text.splitlines()[0] + "\n" + body + "\n")
+                a, b, group = (work / f"{name}.o" for name in ("a", "b", "group"))
+                for src, obj in [(head, a), (tail, b)]:
+                    subprocess.run(build.c_command(src, obj, build.c_flags(src)), check=True)
+                build.compile_c(tail, group, build.c_flags(tail), check=True)
+                prefix = helpers.inspect(a)[0]
+                suffix = helpers.inspect(b)[0]
+                code, symbols, _ = helpers.inspect(group)
+                gap = -len(prefix) % 4
+                gaps.add(gap)
+                self.assertEqual(symbols["__modws"], len(prefix) + gap)
+                self.assertEqual(len(code), len(prefix) + gap + len(suffix))
+                self.assertEqual(code[: len(prefix)], prefix)
+                if body == text:
+                    self.assertEqual(len(prefix), 62)
+                    proof.verify_object(unit, group)
+                else:
+                    with self.assertRaises(ValueError):
+                        proof.verify_object(unit, group)
+                for base in (0x8000, 0x27214):
+                    script = work / "direct.ld"
+                    script.write_text(
+                        f"SECTIONS {{ .text {base:#x} : {{ *(.text) }} = 0xff }}\n_g_60b19b0 = 0x90100;\n"
+                    )
+                    images = []
+                    for objects in [[a, b], [group]]:
+                        elf = work / "test.elf"
+                        subprocess.run(["sh-elf-ld", "-T", script, "-o", elf, *objects], check=True)
+                        images.append(helpers.inspect(elf))
+                    self.assertEqual(images[0], images[1])
+            self.assertEqual(gaps, {0, 2})
+
     def test_private_abi_arithmetic(self):
         counts, code, data = oracle.check([])
         self.assertEqual(set(counts), set(oracle.ADDRESSES))
