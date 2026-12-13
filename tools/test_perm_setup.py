@@ -31,6 +31,10 @@ class PermuterTargetTests(unittest.TestCase):
         assert source.count('delay = 9;') == 1
         (cases / 'rotation.c').write_text(source.replace('delay = 9;', 'delay = 7;'))
         source = source[:source.index('long f_3f92(struct field *f, long g);')]
+        # This synthetic growth case still ends at the gravity boundary.
+        # Its source excludes the frame update at 0x4044.
+        assert source.count('len: 0x156c') == 1
+        source = source.replace('len: 0x156c', 'len: 0x10dc')
         old = 'p->w35c |= s;'
         assert old in source
         source = source.replace(old, old + '\n\tp->w300 = s;', 1)

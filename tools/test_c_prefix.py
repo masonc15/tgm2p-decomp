@@ -1068,6 +1068,38 @@ class PrefixCompileTests(unittest.TestCase):
                 self.run_case('vm_empty_f292.c', start, end, context_start=0xf200,
                               literal_tail_calls=True, leaf_argument_tails=True, canonical_functions={})
 
+    def test_active_piece_unit_preserves_all_entries_and_literal_pools(self):
+        names, manifest = self.run_case('f_2f68.c', 0x2f68, 0x44d4)
+        # SHC lists the forward declaration of f_3f92 before f_3e2e.
+        entries = [0x2f68, 0x2f7a, 0x2fa2, 0x2fc0, 0x30d0, 0x3108, 0x31dc, 0x32fc,
+                   0x331a, 0x3510, 0x3574, 0x35a0, 0x35f0, 0x3a02, 0x3c88, 0x3f92,
+                   0x3e2e, 0x4044]
+        self.assertEqual(manifest['functions'], [f'_f_{a:x}' for a in entries])
+        self.assertTrue(set(manifest['functions']).issubset(names))
+        self.assertNotIn('_f_44d4', names)
+        self.assertEqual(manifest['kept_bytes'], 5484)
+        self.assertEqual(manifest['context_bytes'], 5484)
+        self.assertEqual(manifest['context_sha256'],
+                         'f38b99f5f34fe2ed699809314ed9bfed8dee1991355c974138a53774cd11757b')
+        self.assertEqual(manifest['literal_dependencies'], [])
+        self.assertEqual(manifest.get('tail_proofs', []), [])
+
+    def test_active_piece_rejects_wrong_input_turn_count_and_drop(self):
+        for old, new, addr in [
+                ('f->idx * 76', 'f->idx * 75', '0x4105'),
+                ('f_2beca(7) + 2;', 'f_2beca(7) + 3;', '0x423f'),
+                ('f->turns++;', 'f->turns += 2;', '0x42bf'),
+                ('g_606475e[id] & 4', 'g_606475e[id] & 2', '0x42e7'),
+                ('if (0)\n\t\tgravity = 0x140000;', '', '0x409e'),
+                ('drop < 0', 'drop <= 0', '0x444d'),
+                ('drop > g_6079286', 'drop >= g_6079286', '0x445f')]:
+            with self.subTest(addr=addr):
+                with self.assertRaisesRegex(PrefixError, 'differs from ROM at ' + addr):
+                    self.run_case('f_2f68.c', 0x2f68, 0x44d4, mutation=(old, new))
+        with self.assertRaisesRegex(PrefixError, 'prefix must start/end at contextual function boundaries'):
+            self.run_case('f_2f68.c', 0x2f68, 0x44d4,
+                          mutation=('drop = (short)(drop >> 16);', 'drop = (short)(drop >> 15);'))
+
     def test_rotation_prefix_has_no_das_export(self):
         names, manifest = self.run_case('f_2f68.c', 0x2f68, 0x3c88)
         self.assertIn('_f_3a02', names)
@@ -1085,9 +1117,9 @@ class PrefixCompileTests(unittest.TestCase):
         self.assertNotIn('_f_3a02', names)
         self.assertNotIn('_f_3e2e', names)
         self.assertEqual(manifest['kept_bytes'], 422)
-        self.assertEqual(manifest['context_bytes'], 4316)
+        self.assertEqual(manifest['context_bytes'], 5484)
         self.assertEqual(manifest['context_sha256'],
-                         hashlib.sha256(build.fn.ROM[0x2f68:0x4044]).hexdigest())
+                         hashlib.sha256(build.fn.ROM[0x2f68:0x44d4]).hexdigest())
         self.assertEqual(manifest['literal_dependencies'],
                          [dict(pc=0x3e18, target=0x3f0c, size=2, value='0364')])
 

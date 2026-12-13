@@ -1,5 +1,5 @@
-/* rom: 0x2f68 len: 0x10dc func: f_2f68 flags: -macsave=1 -optimize=1 -speed */
-/* Full state, collision, rotation, DAS and gravity unit, 0x2f68..0x4044.
+/* rom: 0x2f68 len: 0x156c func: f_2f68 flags: -macsave=1 -optimize=1 -speed */
+/* Player state, collision, rotation, DAS, gravity and frame update, 0x2f68..0x44d4.
  * Rotation reads a word inside DAS. DAS reads a word inside gravity. */
 struct player;
 struct slot {
@@ -304,11 +304,16 @@ struct field {
 	unsigned char idx;
 	char pad2[0x322 - 0x30f];
 	unsigned short level;
-	char pad3[0x347 - 0x324];
+	char pad3[0x334 - 0x324];
+	long l334;                 /* 0x334 */
+	unsigned char b338, b339;
+	char pad33a[0x347 - 0x33a];
 	signed char lock;
 	signed char lock_delay;
 	unsigned char das;
-	char pad4[0x35e - 0x34a];
+	char pad4[0x358 - 0x34a];
+	unsigned long grav;        /* 0x358, 16.16 */
+	unsigned short w35c;
 	unsigned short flags;      /* 0x35e; low nibble is the piece type */
 	char pad5[0x362 - 0x360];
 	unsigned char rot;
@@ -321,6 +326,12 @@ struct field {
 		} p;
 		short pos[4];
 	} u;
+	char pad36c[0x37c - 0x36c];
+	unsigned short w37c;
+	char pad37e[0x38c - 0x37e];
+	short w38c;
+	char pad38e[0x396 - 0x38e];
+	unsigned short turns;      /* 0x396 */
 };
 struct hits {
 	char pad[0x370];
@@ -653,3 +664,132 @@ long f_3f92(struct field *f, long g)
   }
   return y.l;
 }
+
+extern unsigned char g_607cf0c;
+extern unsigned char g_6079378[];
+extern unsigned char d_3af9f[];
+extern void f_8164(struct field *);
+extern void f_11926(struct field *);
+extern unsigned long f_2beca(unsigned long);
+extern long f_837a(struct field *);
+
+/* Preserve base-first address formation for the debug shortcuts and
+ * the sonic drop test. The program uses 32-bit byte addresses. */
+#define FIELD_BYTE(base, offset) (*(unsigned char *)((unsigned long)(base) + (unsigned long)(offset)))
+
+/* Update one active piece. A and C turn in one direction, B in the other.
+ * After sideways movement, down requests at least 1G and up requests 20G. */
+void f_4044(struct field *f)
+{
+	unsigned char id;
+	unsigned short forced;
+	unsigned short swap;
+	unsigned long gravity;
+	int drop;
+
+	id = f->idx;
+	if (f->w35c & 0x8000) {
+		f_8164(f);
+		f_31dc((struct player *)f, 0);
+		return;
+	}
+	f_11926(f);
+	if (g_607cf0c) {
+		if (g_606475e[id] & 1) {
+			if ((FIELD_BYTE(g_606475a, id) & 0xf0) == 0x20)
+				f->level += 100;
+			if ((FIELD_BYTE(g_606475a, id) & 0xf0) == 0x10) {
+				f->w38c = 8;
+				f->level = 899;
+				f->l334 = 3600;
+				f->b339 |= 3;
+				FIELD_BYTE(g_6079378, (unsigned char)(f->idx * 76)) = d_3af9f[16];
+				f->b338 |= 0x33;
+			}
+			if ((FIELD_BYTE(g_606475a, id) & 0xf0) == 0x80) {
+				f->w38c = 8;
+				f->level = 899;
+				f->l334 = 3600;
+				f->b339 |= 3;
+				FIELD_BYTE(g_6079378, (unsigned char)(f->idx * 76)) = d_3af9f[17];
+				f->b338 = 117;
+			}
+			if ((FIELD_BYTE(g_606475a, id) & 0xf0) == 0x40)
+				f->b339 |= 8;
+			if (f->l308 & 0x200000)
+				f->l308 &= ~0x200000;
+			else {
+				f->l308 |= 0x200000;
+				f_8314((struct player *)f);
+			}
+		}
+	}
+
+	/* Keep the key tests and collision call in one expression per direction.
+	 * The two tests for the first direction share the input at SP + 4. */
+	forced = f->w37c & 2;
+	swap = f->flags & 0x100;
+	if (((g_606475e[id] & 8) || (g_606475e[id] & 2) || forced) &&
+	    !f_3a02(f, f->u.p.x, f->u.p.y.s.row, (f->rot + 1) % 4)) {
+		if (swap) {
+			swap = f->flags;
+			f->flags &= 0xfff0;
+			f->flags |= f_2beca(7) + 2;
+			if (f_3a02(f, f->u.pos[0], f->u.pos[2], f->rot))
+				f->flags = swap;
+			if (!f_3a02(f, f->u.pos[0], f->u.pos[2], (f->rot + 1) % 4))
+				f->rot = (f->rot + 1) % 4;
+		} else
+			f->rot = (f->rot + 1) % 4;
+		f->turns++;
+		goto moved;
+	}
+	if ((g_606475e[id] & 4) && !f_3a02(f, f->u.pos[0], f->u.pos[2], (f->rot + 3) % 4)) {
+		if (swap) {
+			swap = f->flags;
+			f->flags &= 0xfff0;
+			f->flags |= f_2beca(7) + 2;
+			if (f_3a02(f, f->u.pos[0], f->u.pos[2], f->rot))
+				f->flags = swap;
+			if (!f_3a02(f, f->u.pos[0], f->u.pos[2], (f->rot + 3) % 4))
+				f->rot = (f->rot + 3) % 4;
+		} else
+			f->rot = (f->rot + 3) % 4;
+		f->turns++;
+	}
+
+moved:
+	if (forced)
+		f->w37c &= 0xfffd;
+	f_3c88(f);
+
+	gravity = f_837a(f);
+	/* SHC ranks the 20G assignment before folding this branch. It fixes
+	 * the held and pressed key registers as well as the debug constants. */
+	if (0)
+		gravity = 0x140000;
+	f->grav = gravity;
+	if ((g_606475a[f->idx] & 0xf0) == 0x40) {
+		if (gravity < 0x10000)
+			gravity = 0x10000;
+		g_6079284[f->idx]++;
+	} else if ((FIELD_BYTE(g_606475a, f->idx) & 0xf0) == 0x80) {
+		gravity = 0x140000;
+		/* Read the signed row of the 16.16 result before computing the drop. */
+		drop = f_3f92(f, 0x140000);
+		drop = (short)(drop >> 16);
+		drop = f->u.pos[2] - drop;
+		if (drop < 0)
+			drop = 0;
+		if (drop > g_6079286[f->idx])
+			g_6079286[f->idx] = drop;
+	}
+
+	if ((f->mode & 0x20) || ((f->l308 & 0x20) && (f->mode & 1))) {
+		gravity = 0x140000;
+		f->grav = 0x140000;
+	}
+	f_3e2e(f, gravity);
+}
+
+#undef FIELD_BYTE

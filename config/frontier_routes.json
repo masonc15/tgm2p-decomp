@@ -81,12 +81,15 @@
     },
     {
       "address": "0x4044",
-      "state": "parked-predicate-boundaries",
+      "state": "accepted",
       "class": "operand-order-and-common-value-storage",
-      "evidence": "docs/research/2026-10-10-piece-predicate-lifetimes.md",
-      "observation": "Two native contexts and four MDL replays authenticate final common-input logical10/R4, expression33 only. Three predicate controls reject; separate statements duplicate the input load, grouped tests do not spill, right association is byte-identical. All3894 protected bytes exact.",
+      "evidence": "docs/research/2026-12-12-piece-update-match.md",
+      "observation": "Keeping the collision call in each compound predicate puts the promoted input at SP + 4 and restores the separate R3 loads. The signed high word of the drop result is extracted after saving the full return.",
       "do_not_repeat": "Prior session_piece_update29 input/pressed-local/rotation-helper families; plain commutation; the recorded first-call integer field-address spelling, which is byte-identical. Separate-test gotos, grouped first-two tests and right-associated OR; these are now verified negative.",
-      "next_question": "What genuine producer context or consumed storage lifetime produces stack+4 for the promoted common input without duplicate reads? Separate R3 address formation remains unexplained; do not assume it follows automatically from the spill."
+      "next_question": "Preserve both input predicates and all 18 entries of the 5484-byte unit.",
+      "supporting_evidence": [
+        "docs/research/2026-10-10-piece-predicate-lifetimes.md"
+      ]
     },
     {
       "address": "0x26264",
