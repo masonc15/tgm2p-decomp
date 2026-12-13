@@ -1068,6 +1068,35 @@ class PrefixCompileTests(unittest.TestCase):
                 self.run_case('vm_empty_f292.c', start, end, context_start=0xf200,
                               literal_tail_calls=True, leaf_argument_tails=True, canonical_functions={})
 
+    def test_complete_rank_unit_and_medal_loader(self):
+        entries = [0x120c0, 0x121fe, 0x12252, 0x122cc, 0x12380, 0x124a8, 0x12530,
+                   0x12570, 0x125c8, 0x12608, 0x12a58, 0x12ad4, 0x12fa8]
+        for file, roots, end, digest in [
+                ('f_120c0.c', entries, 0x131e8,
+                 'be8cb5bcbfa35cd6b562e625b9862fa5bd081bf52420863432ad72d0edd0c018'),
+                ('medal_strip.c', [0x21454, 0x214ec, 0x2164e], 0x216d0,
+                 'aa1eb6e7a360e9d0b86b81dd3e3bb8bba801a1db1044b8dc970eb7dd54f6f5d8')]:
+            with self.subTest(file=file):
+                names, proof = self.run_case(file, roots[0], end)
+                self.assertEqual(proof['functions'], [f'_f_{addr:x}' for addr in roots])
+                self.assertTrue(set(proof['functions']).issubset(names))
+                self.assertEqual(proof['kept_bytes'], end - roots[0])
+                self.assertEqual(proof['context_bytes'], end - roots[0])
+                self.assertEqual(proof['context_sha256'], digest)
+                self.assertEqual(proof['literal_dependencies'], [])
+
+    def test_rank_controller_rejects_constant_order_timeout_and_draw_changes(self):
+        for old, new, addr in [
+                ('if (0)\n\t\t\t\tt = (short)RANK_HEADER;', '', '0x12fd1'),
+                ('return 11;', 'return 10;', '0x12ff3'),
+                ('} else if (t >= 360)', '}\n\t\t\tif (t >= 360)', '0x13028'),
+                ('t >= 360', 't >= 362', '0x13061'),
+                ('#define RANK_HEADER 0xa767c', '#define RANK_HEADER 0xa7678', '0x1306f'),
+                ('f_12570(37, 0);', 'f_12570(38, 0);', '0x13185')]:
+            with self.subTest(addr=addr):
+                with self.assertRaisesRegex(PrefixError, 'differs from ROM at ' + addr):
+                    self.run_case('f_120c0.c', 0x120c0, 0x131e8, mutation=(old, new))
+
     def test_active_piece_unit_preserves_all_entries_and_literal_pools(self):
         names, manifest = self.run_case('f_2f68.c', 0x2f68, 0x44d4)
         # SHC lists the forward declaration of f_3f92 before f_3e2e.

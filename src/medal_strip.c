@@ -112,8 +112,10 @@ void f_214ec(struct field *f)
 	}
 }
 
-void f_2164e(void)
+/* The rank controller passes zero in R4. This loader ignores it. */
+void f_2164e(int unused)
 {
+	(void)unused;
 	f_2a576(0xd3, 0x63dd0, 0x68350, 2, 66, 1, 32);
 	f_2a576(0xd5, 0x68310, 0x683d0, 2, 66, 1, 32);
 	f_2a576(0xd4, 0x68290, 0x68390, 2, 66, 1, 32);

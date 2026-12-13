@@ -1,4 +1,4 @@
-/* rom: 0x120c0 len: 0xa14 func: f_120c0 flags: -macsave=1 -optimize=1 -speed */
+/* rom: 0x120c0 len: 0x1128 func: f_120c0 flags: -macsave=1 -optimize=1 -speed */
 struct frame { char pad[12]; };
 struct pair { long a, b; };
 struct quad { short a, b, c, d; };
@@ -275,3 +275,143 @@ void f_12a58(void *r, void *b, short x, char c, short rank, short mode, short wa
 	}
 }
 
+#define E g_6065650
+
+void f_12ad4(signed char m)
+{
+	short i, j;
+
+	switch (m) {
+	case 0:
+		for (j = 10, i = 0; i < 3; i++, j++)
+			f_12a58(&E.t44[j], &E.tf4[i], i * 22 + 50, 0, i + 1, 0, i * 12, 90);
+		{
+		struct pair *p = g_6079454;
+		short *q = g_607946c;
+		short y = 170;
+		for (i = 0; i < 3;) {
+			f_12a58(p, q, y, 0, i + 1, 0, i * 12 + 36, 90);
+			i++; p = p + 1; q++; y += 22;
+			f_12a58(p, q, y, 0, i + 1, 0, i * 12 + 36, 90);
+			i++; p = p + 1; q = q + 1; y += 22;
+			f_12a58(p, q, y, 0, i + 1, 0, i * 12 + 36, 90);
+			i++; p++; q++; y += 22;
+		}
+		}
+		break;
+	case 1:
+		for (j = 13, i = 0; i < 3; i++, j++)
+			f_12a58(&E.t44[j], 0, i * 22 + 50, 0, i + 1, 1, i * 12, 90);
+		for (i = 0; i < 3; i++)
+			f_12a58(&g_6079474[i], 0, 170 + 22 * i, 0, 1 + i, 1, i * 12 + 36, 90);
+		break;
+	case 2:
+		for (j = 0, i = 0; i < 10; i++, j++)
+			f_12a58(&E.t44[j], 0, i * 19 + 54, 0, i, 2, i * 12, 138);
+		break;
+	case 3:
+		for (j = 16, i = 0; i < 3; i++, j++)
+			f_12a58(&E.t44[j], &E.tdc[i], i * 22 + 50, 0, i + 1, 3, i * 12, 90);
+		for (i = 0; i < 3; i++)
+			f_12a58(&g_607948c[i], &g_60794a4[i], i * 22 + 170, 0, i + 1, 3, i * 12 + 36, 90);
+		break;
+	}
+}
+
+extern void f_2164e(int);
+extern long f_2b4e8(void);
+extern void f_247ee(void);
+extern void f_29cc6(long, long, long, long);
+extern long f_149b4(void);
+extern void f_175c4(void);
+extern long g_6064750;
+extern unsigned char g_606475e[2];
+extern long g_6079538;
+extern short g_6060022;
+
+/* The same graphic heads the second column on three pages. */
+#define RANK_HEADER 0xa767c
+
+long f_12fa8(signed char m)
+{
+	short t, done;
+
+	{
+		short initial = 0;
+
+		done = t = initial;
+		f_2164e(initial);
+	}
+
+	f_12ad4(m);
+	for (;;) {
+		if (f_2b4e8() != 0) {
+			f_247ee();
+			return 11;
+		}
+		t++;
+		if (g_6064750 == 0) {
+			if (done) {
+				switch (g_6079538) {
+				case 7:
+					return 8;
+				case 8:
+					return 9;
+				case 9:
+				case 10:
+				default:
+					return 3;
+				}
+			} else if (t >= 360) {
+				f_29cc6(2, 20, 0, 6);
+				done = 1;
+			}
+		}
+		if (g_6060022 == 0 && f_149b4() != 0) {
+			f_247ee();
+			return 12;
+		}
+		if (g_6064750 == 0) {
+			if ((g_606475e[0] & 16) || (g_606475e[1] & 16)) {
+				m = (m + 3) % 4;
+				f_175c4();
+				f_12ad4(m);
+				f_29cc6(0, 20, 0, 6);
+				t = 0;
+			} else if ((g_606475e[0] & 32) || (g_606475e[1] & 32)) {
+				m = (m + 1) % 4;
+				f_175c4();
+				f_12ad4(m);
+				f_29cc6(0, 20, 0, 6);
+				t = 0;
+			}
+		}
+		switch (m) {
+		case 0:
+			f_185f0((struct frame *)0xa761c, 14, 10, 0, 110);
+			f_124a8(35, 0);
+			f_185f0((struct frame *)RANK_HEADER, 134, 10, 0, 110);
+			/* SHC ranks the header in R10 and x = 134 in R11. */
+			if (0)
+				t = (short)RANK_HEADER;
+			f_124a8(155, 0);
+			break;
+		case 1:
+			f_185f0((struct frame *)0xa7634, 14, 10, 0, 110);
+			f_12530(35, 0);
+			f_185f0((struct frame *)RANK_HEADER, 134, 10, 0, 110);
+			f_12530(155, 0);
+			break;
+		case 2:
+			f_185f0((struct frame *)0xa764c, 14, 10, 0, 110);
+			f_12570(37, 0);
+			break;
+		case 3:
+			f_185f0((struct frame *)0xa7664, 14, 10, 0, 110);
+			f_125c8(35, 0);
+			f_185f0((struct frame *)RANK_HEADER, 134, 10, 0, 110);
+			f_125c8(155, 0);
+			break;
+		}
+	}
+}

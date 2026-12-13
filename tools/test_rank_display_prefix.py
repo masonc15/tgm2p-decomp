@@ -1,4 +1,4 @@
-"""Authenticate the full rank renderer and reject a semantically equivalent near match."""
+"""Retain the historical renderer proof with mismatched neighbors on both sides."""
 import json
 import os
 from pathlib import Path
@@ -18,7 +18,7 @@ class NativeRankDisplayTests(unittest.TestCase):
         import build
         from elftools.elf.elffile import ELFFile
         with tempfile.TemporaryDirectory() as td:
-            out=Path(td)/'kept.o';self.compile(build.ROOT/'src/rank_display_12ad4.c',out)
+            out=Path(td)/'kept.o';self.compile(build.ROOT/'src/fixtures/rank_display_12ad4.c',out)
             self.assertEqual(out.with_suffix('.prefix.bin').read_bytes(),build.fn.ROM[0x12ad4:0x12fa8])
             raw=out.with_suffix('.context.bin').read_bytes()
             self.assertEqual(len(raw),4404)
@@ -45,7 +45,7 @@ class NativeRankDisplayTests(unittest.TestCase):
     def test_uniform_pointer_updates_reject(self):
         import build
         from c_prefix import PrefixError
-        source=(build.ROOT/'src/rank_display_12ad4.c').read_text()
+        source=(build.ROOT/'src/fixtures/rank_display_12ad4.c').read_text()
         self.assertEqual(source.count('p = p + 1;'),2)
         self.assertEqual(source.count('q = q + 1;'),1)
         source=source.replace('p = p + 1;','p++;').replace('q = q + 1;','q++;')

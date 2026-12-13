@@ -69,8 +69,6 @@
 0x011e98 c    src/f_11e98.c
 0x011fe8 c    src/f_11fe8.c
 0x0120c0 c    src/f_120c0.c
-0x012ad4 c-range src/rank_display_12ad4.c
-0x012fa8 asm
 0x0131e8 c    src/save_checksum_131e8.c
 0x013484 c    src/rank_13484.c
 0x0149b4 c    src/rank_149b4.c

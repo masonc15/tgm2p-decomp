@@ -3,7 +3,6 @@
 # unresolved asm range with functionally equivalent C from src/nonmatching/. These never
 # count as matching coverage and the matching build (make check) never reads this file.
 0x0096ac 0x009b90 c-nonmatching src/nonmatching/field_96ac.c
-0x012fa8 0x0131e8 c-nonmatching src/nonmatching/rank_display_12fa8.c
 0x0152d4 0x015794 c-nonmatching src/nonmatching/rank_152d4.c
 0x015794 0x015f10 c-nonmatching src/nonmatching/rank_15794.c
 0x021d94 0x0225e4 c-nonmatching src/nonmatching/shuffle_21d94.c

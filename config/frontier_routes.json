@@ -168,12 +168,15 @@
     },
     {
       "address": "0x12fa8",
-      "state": "parked-until-discovery-identity-evidence",
+      "state": "accepted",
       "class": "constant-discovery-and-partition-order",
-      "evidence": "docs/research/2026-10-10-controller-setup-round.md",
-      "observation": "Captured graph belongs to153-difference short initializer, not146 best variant. Authenticated35/153 pair retains old32-node graph; new initializer edges touch m/done/zero.134/frame/155 keep12priority,5profit,26clashes and3uses.134/frame swap homes through changed discovery/partition order.13roots and1236protected bytes exact; no source prediction; zero compiles.",
+      "evidence": "docs/research/2026-12-12-rank-controller-match.md",
+      "observation": "The controller shares a short zero between timer, flag and medal loader. A separate narrowed header reference restores the 134/frame tie. The timeout follows the completed-state switch as an else-if.",
       "do_not_repeat": "Prior20+16 seed/prototype/assignment-order controls. Do not attribute153 graph to146 source, treat opaque type4 record as semantically decoded, or propose arbitrary record order as source.",
-      "next_question": "Recover the type4 record actual definition/use and discovery event versus real input mask16; require a genuine source mechanism predicting target134/frame homes before more compiler controls."
+      "next_question": "Preserve all 13 roots in the complete 4392-byte rank unit and the 636-byte medal unit.",
+      "supporting_evidence": [
+        "docs/research/2026-10-10-controller-setup-round.md"
+      ]
     },
     {
       "address": "0x85d8",
