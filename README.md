@@ -350,6 +350,11 @@ three use only internal literals. Nearby unmatched register/pool bytes remain
 assembly. A compile test explicitly rejects the contaminated `0x105ba` pool
 range. Context functions are neither exported nor counted.
 
+The [board redraw](docs/research/2026-12-13-board-redraw.md) at 0x26ff0
+adds 572 bytes. One ordinary C object now covers all 18 functions from
+0x26f64 through the cache update, including both strip formats and the
+callback dispatcher. Independent tests still check the five ranges.
+
 The [board cache update](docs/research/2026-12-13-board-cache.md) at 0x27862 reads
 the same VM register twice, stores the two halves and calls the redraw
 wrapper with the lock set. The final 94 bytes of its 2,396-byte C context
@@ -373,8 +378,8 @@ case remains a test fixture.
 
 Seven board setters at 0x2774a add 134 bytes with genuine callback,
 toggle and cache bodies supplying context. The tests authenticate 14
-external literals. The excluded cache helper starts two bytes early
-and remains unmatched.
+external literals. The earlier shortened cache context remains a test
+fixture. The complete unit now includes the exact cache update.
 
 The EEPROM statistics reset and counter at `0x211a2` add 100 bytes using
 complete genuine checksum, writer, reader and status context. Computing each

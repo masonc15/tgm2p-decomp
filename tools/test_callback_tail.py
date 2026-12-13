@@ -113,12 +113,12 @@ class NativeCallbackTests(unittest.TestCase):
         import build
         from elftools.elf.elffile import ELFFile
         with tempfile.TemporaryDirectory() as td:
-            out=Path(td)/'kept.o';self.compile(build.ROOT/'src/board_callback_dispatch_2769e.c',out)
+            out=Path(td)/'kept.o';self.compile(build.ROOT/'src/fixtures/board_callback_dispatch_2769e.c',out)
             self.assertEqual(out.with_suffix('.prefix.bin').read_bytes(),build.fn.ROM[0x2769e:0x276e8])
             self.assertEqual(out.with_suffix('.context.bin').read_bytes()[:432],build.fn.ROM[0x27310:0x274c0])
             self.assertEqual(out.with_suffix('.context.bin').read_bytes(),build.fn.ROM[0x27310:0x276e8])
-            prefix = build.ROOT/'src/board_tiles_27310.c'
-            dispatcher = build.ROOT/'src/board_callback_dispatch_2769e.c'
+            prefix = build.ROOT/'src/fixtures/board_tiles_27310.c'
+            dispatcher = build.ROOT/'src/fixtures/board_callback_dispatch_2769e.c'
             self.assertEqual(prefix.read_text().splitlines()[1:], dispatcher.read_text().splitlines()[1:])
             proof=json.loads(out.with_suffix('.prefix.json').read_text())
             self.assertEqual(proof['functions'],['_f_2769e']);self.assertEqual(proof['literal_dependencies'],[])
@@ -131,7 +131,7 @@ class NativeCallbackTests(unittest.TestCase):
                 self.assertFalse(any(s['sh_type'] in ('SHT_REL','SHT_RELA') and s['sh_size'] for s in elf.iter_sections()))
     def test_early_return_rejects_and_removes_stale_success(self):
         import build
-        s=(build.ROOT/'src/board_callback_dispatch_2769e.c').read_text()
+        s=(build.ROOT/'src/fixtures/board_callback_dispatch_2769e.c').read_text()
         old='''        f->cb48 = 0;
     } else if (f->cb52) {
         f->cb52(f);

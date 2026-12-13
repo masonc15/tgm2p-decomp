@@ -157,13 +157,7 @@
 0x02631a c-range src/board_255dc.c
 0x02635c c    src/board_2635c.c
 0x02657c asm
-0x026f64 c-range src/board_redraw_lock_26faa.c
-0x026ff0 asm
-0x02722c c-range src/board_redraw_lock_26faa.c
-0x027310 c-prefix src/board_tiles_27310.c
-0x02769e c-range src/board_callback_dispatch_2769e.c
-0x0276e8 c-range src/board_setters_2774a.c
-0x027862 c-range src/board_cache_27862.c
+0x026f64 c    src/board_redraw_26f64.c
 0x0278c0 c-range src/board_clear_278c0.c
 0x027b50 c-range src/board_scroll_27b50.c
 0x027e70 c-prefix src/wave_27e70.c

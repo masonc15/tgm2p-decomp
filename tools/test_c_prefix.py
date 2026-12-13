@@ -544,7 +544,7 @@ class PrefixCompileTests(unittest.TestCase):
                           context_start=0x2ac4c)
 
     def test_board_setters_use_genuine_toggle_pool_context(self):
-        names, manifest = self.run_case('board_setters_2774a.c', 0x2774a, 0x277d0,
+        names, manifest = self.run_case('fixtures/board_setters_2774a.c', 0x2774a, 0x277d0,
                                         context_start=0x276e8)
         exports = ['_f_2774a', '_f_2775c', '_f_2776e', '_f_27780',
                    '_f_27792', '_f_277ac', '_f_277be']
@@ -578,7 +578,7 @@ class PrefixCompileTests(unittest.TestCase):
         for start, functions in [(0x27310, ['_f_274c0', '_f_27310', '_f_2733a']),
                                  (0x274c0, ['_f_274c0'])]:
             with self.subTest(start=hex(start)):
-                names, proof = self.run_case('board_tiles_27310.c', start, 0x2769e,
+                names, proof = self.run_case('fixtures/board_tiles_27310.c', start, 0x2769e,
                                             context_start=0x27310)
                 self.assertEqual(proof['functions'], functions)
                 self.assertTrue(set(functions) <= names)
@@ -593,8 +593,60 @@ class PrefixCompileTests(unittest.TestCase):
                     dict(pc=0x275cc, target=0x276e0, size=4, value='060305c0')])
                 self.assertFalse(proof.get('tail_proofs'))
 
+    def test_complete_board_redraw_unit(self):
+        import build
+        from c_prefix import compile_prefix
+        from elftools.elf.elffile import ELFFile
+        src = build.ROOT / 'src/board_redraw_26f64.c'
+        points = (0x26f64, 0x26faa, 0x26ff0, 0x2722c, 0x27310, 0x2733a,
+                  0x274c0, 0x2769e, 0x276e8, 0x2774a, 0x2775c, 0x2776e,
+                  0x27780, 0x27792, 0x277ac, 0x277be, 0x277d0, 0x27862)
+        # Exercise the original range proofs on the unified ordinary C source.
+        with tempfile.TemporaryDirectory() as td:
+            for start, end, loads in [(0x26f64, 0x27310, 0), (0x27310, 0x2769e, 3),
+                                      (0x2769e, 0x276e8, 0), (0x276e8, 0x27862, 0),
+                                      (0x27862, 0x278c0, 0)]:
+                with self.subTest(start=hex(start)):
+                    out = Path(td) / f'kept_{start:x}.o'
+                    compile_prefix(src, out, start, end, rom=build.fn.ROM, shcc=build.SHCC,
+                                   version=build.SHC_VERSION, flags=build.c_flags(src),
+                                   symbols=build.read_symbols(), assembler=build.AS,
+                                   context_start=0x26f64, callback_tails=start == 0x2769e)
+                    proof = json.loads(out.with_suffix('.prefix.json').read_text())
+                    self.assertEqual(out.with_suffix('.prefix.bin').read_bytes(),
+                                     build.fn.ROM[start:end])
+                    self.assertEqual(out.with_suffix('.context.bin').read_bytes(),
+                                     build.fn.ROM[0x26f64:0x278c0])
+                    self.assertEqual(proof['kept_bytes'], end - start)
+                    self.assertEqual(proof['context_bytes'], 2396)
+                    self.assertEqual(proof['context_sha256'],
+                                     '4fa15391f6a87755e2331091c9893f4e1fad3c3d91474ef9cb73b0243870fde3')
+                    self.assertEqual(len(proof['literal_dependencies']), loads)
+                    self.assertEqual(set(proof['functions']),
+                                     {f'_f_{a:x}' for a in points if start <= a < end})
+                    if start == 0x2769e:
+                        self.assertEqual(proof['callback_proofs'][0]['proof_kind'],
+                                         'record_callback_tail')
+                    with out.with_suffix('.context.o').open('rb') as stream:
+                        symbols = ELFFile(stream).get_section_by_name('.symtab').iter_symbols()
+                        roots = {s.name: s['st_value'] + 0x26f64 for s in symbols
+                                 if s['st_info']['type'] == 'STT_FUNC' and s['st_shndx'] != 'SHN_UNDEF'}
+                    self.assertEqual(roots, {f'_f_{a:x}': a for a in points})
+
+    def test_redraw_rejects_changed_storage_wrap_format_and_remainders(self):
+        hint = '    if (0) {\n        if (sx < 0) return;\n    }\n'
+        for old, new, address in [
+                (hint, '', '0x2706b'),
+                ('((sy + yy) & 31)', '((sy + yy) & 15)', '0x270f5'),
+                ('cx += ae->a->w4;', 'cx -= ae->a->w4;', '0x27147'),
+                ('0x100000)', '0x200000)', '0x27179'),
+                ('l->w56[k] %= 16;', 'l->w56[k] %= 8;', '0x27201')]:
+            with self.subTest(old=old), self.assertRaisesRegex(
+                    PrefixError, 'differs from ROM at ' + address):
+                self.run_case('board_redraw_26f64.c', 0x26f64, 0x27310, mutation=(old, new))
+
     def test_board_cache_uses_local_redraw_call(self):
-        names, proof = self.run_case('board_cache_27862.c', 0x27862, 0x278c0,
+        names, proof = self.run_case('board_redraw_26f64.c', 0x27862, 0x278c0,
                                      context_start=0x26f64)
         self.assertEqual(proof['functions'], ['_f_27862'])
         self.assertIn('_f_27862', names)
@@ -603,7 +655,7 @@ class PrefixCompileTests(unittest.TestCase):
         self.assertEqual(proof['kept_bytes'], 94)
         self.assertEqual(proof['context_bytes'], 2396)
         self.assertEqual(proof['context_sha256'],
-                         '9299ef89a4321e2eb351ce14d71f50b38972c319c7902e3b55097a76cd81b2ab')
+                         '4fa15391f6a87755e2331091c9893f4e1fad3c3d91474ef9cb73b0243870fde3')
         self.assertEqual(proof['prefix_sha256'],
                          '79aea5f25700043345dca4f69c4d93422de718224ea48dc5b929b3527115a4ac')
         self.assertEqual(proof['literal_dependencies'], [])
@@ -619,7 +671,7 @@ class PrefixCompileTests(unittest.TestCase):
                 ('g_60b13ae = 0;\n}\n', 'g_60b13ae = 2;\n}\n', '0x278a3')]:
             with self.subTest(old=old), self.assertRaisesRegex(
                     PrefixError, 'differs from ROM at ' + address):
-                self.run_case('board_cache_27862.c', 0x27862, 0x278c0, mutation=(old, new),
+                self.run_case('board_redraw_26f64.c', 0x27862, 0x278c0, mutation=(old, new),
                               context_start=0x26f64)
 
     def test_board_tile_writer_rejects_decode_bounds_and_stride_changes(self):
@@ -632,9 +684,9 @@ class PrefixCompileTests(unittest.TestCase):
                 ('n++, it++', 'n++, it += 2', '0x27683')]:
             with self.subTest(old=old), self.assertRaisesRegex(
                     PrefixError, 'differs from ROM at ' + address):
-                self.run_case('board_tiles_27310.c', 0x27310, 0x2769e, mutation=(old, new))
+                self.run_case('fixtures/board_tiles_27310.c', 0x27310, 0x2769e, mutation=(old, new))
         with self.assertRaisesRegex(PrefixError, 'contextual function boundaries'):
-            self.run_case('board_tiles_27310.c', 0x27310, 0x2769e,
+            self.run_case('fixtures/board_tiles_27310.c', 0x27310, 0x2769e,
                           mutation=('(px & 15) << 5', '(px & 15) << 4'))
 
     def test_board_tile_callback_uses_real_queue_and_writer_context(self):

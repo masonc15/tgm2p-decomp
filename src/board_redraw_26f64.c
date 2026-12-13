@@ -1,9 +1,9 @@
-/* rom: 0x27862 len: 0x5e func: f_27862 context-rom: 0x26f64 flags: -macsave=1 -optimize=1 -speed */
- /* The redraw wrappers, animation lookup, queue, tiles and setters place
-  * the local call at 0x2789c. Only the final cache update is kept here.
-  * See docs/research/2026-12-13-board-cache.md.
-  */
- struct field {
+/* rom: 0x26f64 len: 0x95c func: f_26f64 flags: -macsave=1 -optimize=1 -speed */
+/* Board redraw, tile queue, callbacks and cache. The final cache update
+ * calls the current-bank wrapper at the start of the same unit.
+ * See docs/research/2026-12-13-board-redraw.md.
+ */
+struct field {
 	short w0;
 	short w2;
 	short w4;
@@ -127,54 +127,81 @@ void f_26faa(long i, long cur, long k, long flag)
     } else f_26ff0(i, cur, k);
 }
 
-/* Context only. Keep the record and tile destination addressable. */
+/* Wrap the destination on both axes. Each strip supplies its own width
+ * and either complete 32-bit entries or 16-bit entries with shared flags. */
 void f_26ff0(short i, short cur, short k)
 {
-    struct field *f = REC(i);
+    struct field *f;
     struct rec104 *l;
     struct animent *ae;
     short row, remain;
-    char *data;
-    long xx, yy, sx, sy, px, py, ix, dx;
+    long sx, sy, px, py, ix, dx;
+    register long xx, yy;
     long *dest;
-    long **dest_ptr = &dest;
-    struct rec104 **record_ptr = &l;
+    int redraw;
+    long x, rows, cols;
+
+    cols = 16;
+    rows = 32;
     remain = 0;
+    f = REC(i);
     if (f->a24[cur] == -1) return;
     l = (struct rec104 *)((char *)g_60ad228 + (short)(f->a24[cur] * 104));
-    (*record_ptr)->w86 = 1;
-    sx = (-(*record_ptr)->l24[k] - 16) >> 4;
-    sy = (-(*record_ptr)->l32[k] - 16) >> 4;
+    redraw = l->w86 = 1;
+    sx = (-l->l24[k] - 16) >> 4;
+    sy = (-l->l32[k] - 16) >> 4;
     row = 0;
-    px = (short)(((-(*record_ptr)->l24[k] - 16) >> 4) + (-(*record_ptr)->l76 >> 4));
-    py = ((-(*record_ptr)->l40[k] - 16) >> 4) + (-(*record_ptr)->l80 >> 4);
-    for (yy = 0; yy < 32; yy++, py++) {
-        dest = (*record_ptr)->l4[k] + ((sy + yy) & 31);
-        ae = f_2722c(i, py, &row, &remain);
-        if (ae->a->flags & 0x100000) {
-            data = (char *)(ae->a + 1) + row * ae->a->w4 * 4;
-            dx = px;
-            xx = 0; ix = sx;
-            do {
-                long cx = dx % ae->a->w4;
-                if (cx < 0) cx += ae->a->w4;
-                (*dest_ptr)[(ix & 15) * 32] = ((unsigned long *)data)[cx];
-                xx++; ix++; dx++;
-            } while (xx < 16);
-        } else {
-            data = (char *)(ae->a + 1) + row * ae->a->w4 * 2;
-            dx = px;
-            xx = 0; ix = sx;
-            do {
-                long cx = dx % ae->a->w4;
-                if (cx < 0) cx += ae->a->w4;
-                (*dest_ptr)[(ix & 15) * 32] = ((unsigned short *)data)[cx] | ae->a->flags;
-                xx++; ix++; dx++;
-            } while (xx < 16);
+    x = l->l24[k];
+    x = -x;
+    x = (x - 16) >> 4;
+    x = x + (-l->l76 >> 4);
+    py = ((-l->l40[k] - 16) >> 4) + (-l->l80 >> 4);
+    yy = 0;
+    x = (short)x;
+    px = x;
+
+    if (redraw) {
+        for (; yy < rows; yy++, py++) {
+            dest = l->l4[k] + ((sy + yy) & 31);
+            ae = f_2722c(i, py, &row, &remain);
+            if (ae->a->flags & 0x100000) {
+                register unsigned long *data;
+                data = (unsigned long *)(ae->a + 1) + row * ae->a->w4;
+                xx = 0;
+                ix = sx;
+                dx = px;
+                do {
+                    long *out;
+                    register long cx = dx % ae->a->w4;
+                    if (cx < 0) cx += ae->a->w4;
+                    out = dest + (ix & 15) * 32;
+                    *out = data[cx];
+                    xx++; ix++; dx++;
+                } while (xx < cols);
+            } else {
+                register unsigned short *data;
+                data = (unsigned short *)(ae->a + 1) + row * ae->a->w4;
+                xx = 0;
+                ix = sx;
+                dx = px;
+                do {
+                    long *out;
+                    register long cx = dx % ae->a->w4;
+                    if (cx < 0) cx += ae->a->w4;
+                    out = dest + (ix & 15) * 32;
+                    *out = ae->a->flags | data[cx];
+                    xx++; ix++; dx++;
+                } while (xx < cols);
+            }
         }
     }
-    (*record_ptr)->w56[k] %= 16;
-    (*record_ptr)->w60[k] %= 16;
+
+    /* Inert SHC allocation hint. Keep sx at sp+24 and py at sp+28. */
+    if (0) {
+        if (sx < 0) return;
+    }
+    l->w56[k] %= 16;
+    l->w60[k] %= 16;
 }
 
 /* Find the strip entry for y, wrapping negative rows as needed. */
