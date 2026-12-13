@@ -1068,6 +1068,40 @@ class PrefixCompileTests(unittest.TestCase):
                 self.run_case('vm_empty_f292.c', start, end, context_start=0xf200,
                               literal_tail_calls=True, leaf_argument_tails=True, canonical_functions={})
 
+    def test_title_screen_extends_rank_range_with_original_tail(self):
+        names, proof = self.run_case('rank_tail_149b4.c', 0x14bce, 0x15794,
+                                     context_start=0x149b4, literal_tail_calls=True)
+        self.assertEqual(proof['functions'],
+                         ['_f_14bce', '_f_14d50', '_f_14f1c', '_f_15104', '_f_152d4'])
+        self.assertTrue(set(proof['functions']).issubset(names))
+        self.assertNotIn('_f_15794', names)
+        self.assertEqual(proof['kept_bytes'], 3014)
+        self.assertEqual(proof['context_bytes'], 5408)
+        self.assertEqual(proof['prefix_sha256'],
+                         '5811da0fce68f5d2cc6cc2667fb4612237d07a94fead46ab785b4a38b5963632')
+        self.assertEqual(proof['literal_dependencies'], [])
+        self.assertEqual(len(proof['tail_proofs']), 1)
+        tail = proof['tail_proofs'][0]
+        self.assertEqual((tail['function_symbol'], tail['jump_pc'], tail['symbol']),
+                         ('_f_14bce', 0x14cf4, '_f_12fa8'))
+        self.assertTrue(tail['load_dominates_jump'])
+
+    def test_title_screen_rejects_timing_animation_and_transition_changes(self):
+        for old, new, addr in [
+                ('timer = 600;', 'timer = 601;', '0x153ed'),
+                ('0x67910', '0x67914', '0x15433'),
+                ('frame &= 15;', 'frame &= 14;', '0x154db'),
+                ('blinkTicks % 64', 'blinkTicks % 32', '0x15649'),
+                ('g_6065680 < frameCount', 'g_6065680 <= frameCount', '0x1570b'),
+                ('return 13;', 'return 14;', '0x15715')]:
+            with self.subTest(addr=addr):
+                with self.assertRaisesRegex(PrefixError, 'differs from ROM at ' + addr):
+                    self.run_case('rank_tail_149b4.c', 0x14bce, 0x15794, context_start=0x149b4,
+                                  literal_tail_calls=True, mutation=(old, new))
+        with self.assertRaisesRegex(PrefixError, 'prefix must start/end at contextual function boundaries'):
+            self.run_case('rank_tail_149b4.c', 0x14bce, 0x15794, context_start=0x149b4,
+                          literal_tail_calls=True, mutation=('frame * 2]', 'frame * 3]'))
+
     def test_complete_rank_unit_and_medal_loader(self):
         entries = [0x120c0, 0x121fe, 0x12252, 0x122cc, 0x12380, 0x124a8, 0x12530,
                    0x12570, 0x125c8, 0x12608, 0x12a58, 0x12ad4, 0x12fa8]

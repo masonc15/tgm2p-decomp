@@ -1,6 +1,6 @@
-/* rom: 0x14bce len: 0x182 func: f_14bce context-rom: 0x149b4 literal-tail-calls: 1 flags: -macsave=1 -optimize=1 -speed */
-/* Verified middle range 0x14bce-0x152d4 (f_14bce, f_14d50, f_14f1c,
- * f_15104). All other genuine functions are unlinked compiler context.
+/* rom: 0x14bce len: 0xbc6 func: f_14bce context-rom: 0x149b4 literal-tail-calls: 1 flags: -macsave=1 -optimize=1 -speed */
+/* Verified middle range 0x14bce-0x15794 (f_14bce, f_14d50, f_14f1c,
+ * f_15104, f_152d4). All other genuine functions are unlinked compiler context.
  * One short r3 tail requires CFG/ELF proof. */
 struct field { char pad[0x308]; unsigned long flags308; unsigned short mode; char pad2[0x3b4 - 0x30e]; };
 extern char g_60b161c[], g_60b1620[], g_60b1630;
@@ -8,7 +8,7 @@ extern unsigned char g_6064758, g_6064759;
 extern long g_6064750, g_606487c, g_6065648, g_6079538;
 extern unsigned long g_6060008;
 extern char g_607953c;
-extern short g_6066184;
+extern unsigned short g_6066184;
 extern short g_60661a6;
 extern struct field g_6064898[2];
 extern int f_2da90(int, int);
@@ -42,8 +42,7 @@ extern struct frame d_aa928[], d_aa7a8[], d_aacb8[];
 extern short g_606000a;
 extern void f_185f0(struct frame *, int, int, int, int);
 extern char g_6033748[], g_6033788[], d_67910[];
-extern unsigned char g_606475e, g_606475f;
-extern short g_606488e, g_6064890;
+extern unsigned char g_606475e[2];
 extern unsigned long g_6065680;
 extern void f_2a576(int, char *, char *, int, int, int, int);
 extern void f_e3b8(void);
@@ -57,7 +56,14 @@ extern void f_2db32(int, int);
 extern void f_2ecea(void);
 extern void f_2edc2(void);
 extern void f_10788(void);
-extern struct { char pad[7]; char b7; char b8; char pad2[5]; short we; } g_6064884;
+extern struct {
+	char pad[7];
+	char b7;
+	char b8;
+	char pad2;
+	unsigned short mode[2];
+	short we;
+} g_6064884;
 extern short g_606003c;
 extern long g_60657a0;
 extern char g_6079299;
@@ -238,7 +244,6 @@ int f_14bce(void)
 	return f_12fa8(k);
 }
 
-/* Unlinked following compiler context begins here. */
 int f_14d50(void)
 {
 	short timer;
@@ -479,21 +484,20 @@ int f_15104(void)
 	} while (1);
 }
 
+/* Each blink reloads the same palette record. */
+#define TITLE_PALETTE ((char *)0x67910)
+
 int f_152d4(void)
 {
 	short timer;
-	short done;
-	short i;
-	short k;
-	short anim;
-	char tog;
-	short cnt;
-	int sum;
-	char *q;
-	struct field *p0;
-	struct field *p1;
-	unsigned char *b0;
-	unsigned char *b1;
+	int done;
+	int i;
+	int k;
+	unsigned short frame;
+	unsigned short bright;
+	short blinkTicks;
+	int remaining;
+	char *palette;
 
 	timer = 600;
 	done = 0;
@@ -515,11 +519,12 @@ int f_152d4(void)
 	f_1278();
 	f_2af5e(160, 16, d_67d90);
 	f_e3b8();
-	q = g_6033748;
-	f_2af5e(202, 1, q);
-	f_2a576(159, q, d_67910, 1, 64, 1, 63);
-	tog = 0;
-	cnt = 0;
+
+	/* This pointer is needed only by the two setup calls. */
+	f_2af5e(202, 1, palette = g_6033748);
+	f_2a576(159, palette, TITLE_PALETTE, 1, 64, 1, 63);
+	bright = 0;
+	blinkTicks = 0;
 	f_29f94(0, 0, 0, 255);
 	if (g_6064750) {
 		do {
@@ -533,52 +538,53 @@ int f_152d4(void)
 		if (f_2b4e8())
 			return 11;
 		i++;
-	} while (i < 3);
+	} while ((short)i < 3);
 	f_2ecea();
 	f_2edc2();
 	f_2b196();
+
 	f_29c18(6);
 	f_29c50(0);
 	f_29cc6(0, 20, 0, 6);
-	anim = 0;
+	frame = 0;
 	f_23828();
-	p0 = &g_6064898[0];
-	p1 = &g_6064898[1];
-	b0 = &g_606475e;
-	b1 = &g_606475f;
+
 	for (;;) {
 		if (f_2b4e8()) {
 			f_247ee();
 			return 11;
 		}
 		if (!(g_6060008 & 1))
-			anim++;
-		anim &= 15;
-		f_185f0(&d_aa7a8[(unsigned short)anim], 0, 0, 160, 16);
+			frame++;
+		frame &= 15;
+		/* The title advances by two 12-byte records per frame. */
+		f_185f0(&d_aa7a8[(unsigned short)frame * 2], 0, 0, 160, 16);
 		f_103d0();
 		f_23830();
-		if (f_2da90(0, 0) && f_2d54(p0))
+
+		if (f_2da90(0, 0) && f_2d54(&g_6064898[0]))
 			timer += 300;
-		if (f_2da90(1, 0) && f_2d54(p1))
+		if (f_2da90(1, 0) && f_2d54(&g_6064898[1]))
 			timer += 300;
-		f_10942(p0);
-		f_10942(p1);
-		sum = timer;
-		if ((*b0 & 1) && !(g_6066184 & 1) && !(g_6066184 & 2)) {
+		f_10942(&g_6064898[0]);
+		f_10942(&g_6064898[1]);
+
+		remaining = timer;
+		if ((g_606475e[0] & 1) && !(g_6066184 & 1) && !(g_6066184 & 2)) {
 			if (f_2da90(0, 0)) {
 				f_2db32(0, 0);
 				g_6066184 |= 1;
-				g_606488e = p0->mode;
-				g_6064890 = p1->mode;
-				if (sum > 5)
+				g_6064884.mode[0] = g_6064898[0].mode;
+				g_6064884.mode[1] = g_6064898[1].mode;
+				if (remaining > 5)
 					timer = 5;
 			}
-		} else if ((*b1 & 1) && !(g_6066184 & 2) && !(g_6066184 & 1) && f_2da90(1, 0)) {
+		} else if ((g_606475e[1] & 1) && !((g_6066184 & 2) || (g_6066184 & 1)) && f_2da90(1, 0)) {
 			f_2db32(1, 0);
 			g_6066184 |= 2;
-			g_606488e = p0->mode;
-			g_6064890 = p1->mode;
-			if (sum > 5)
+			g_6064884.mode[0] = g_6064898[0].mode;
+			g_6064884.mode[1] = g_6064898[1].mode;
+			if (remaining > 5)
 				timer = 5;
 		}
 		if (timer)
@@ -586,11 +592,13 @@ int f_152d4(void)
 		else
 			done = 1;
 		f_e750(256, 160, g_6033788, 0);
-		cnt++;
-		if ((unsigned short)cnt % 64 == 0) {
-			tog = !tog;
-			if (tog) f_2a576(159, q, d_67910, 1, 68, 1, 63);
-			else f_2a576(159, q, d_67910, 1, 64, 1, 63);
+		blinkTicks++;
+		if ((unsigned short)blinkTicks % 64 == 0) {
+			bright = !bright;
+			if (bright)
+				f_2a576(159, g_6033748, TITLE_PALETTE, 1, 68, 1, 63);
+			else
+				f_2a576(159, g_6033748, TITLE_PALETTE, 1, 64, 1, 63);
 		}
 		if (done) {
 			if (g_6064750) {
@@ -610,33 +618,41 @@ int f_152d4(void)
 						return 11;
 					}
 					k++;
-				} while (k < 10);
-				if (g_6065680 < g_6065648)
-					g_6065680 = g_6065648;
+				} while ((short)k < 10);
+				{
+					unsigned long frameCount = g_6065648;
+					if (g_6065680 < frameCount)
+						g_6065680 = frameCount;
+				}
 				return 13;
-			}
-			g_607953c++;
-			if ((unsigned char)g_607953c >= 7)
-				g_607953c = 1;
-			switch ((unsigned char)g_607953c) {
-			case 1:
-			case 4:
-				return 4;
-			case 2:
-			case 5:
-				return 5;
-			case 3:
-			case 6:
-			case 7:
-				return 6;
-			default:
-				return 4;
+			} else {
+				g_607953c++;
+				if ((unsigned char)g_607953c >= 7)
+					g_607953c = 1;
+				switch ((unsigned char)g_607953c) {
+				case 1:
+				case 4:
+					return 4;
+				case 3:
+				case 6:
+				case 7:
+					return 6;
+				case 2:
+				case 5:
+					return 5;
+				default:
+					return 4;
+				}
 			}
 		} else {
 			f_10788();
 		}
 	}
 }
+
+#undef TITLE_PALETTE
+
+/* The demo controller below supplies compiler context only. */
 int f_15794(void)
 {
 	short code;

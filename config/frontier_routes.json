@@ -548,21 +548,24 @@
     },
     {
       "address": "0x152d4",
-      "state": "parked-until-zero-web-lifetime-evidence",
+      "state": "accepted",
       "class": "semantic-stride-and-source-storage-lifetimes",
-      "evidence": "docs/research/2026-10-17-staged-rank-context.md",
-      "observation": "Real24byte stride recovers recipe. Consumed setup-only q lifetime reduces frame40to36 and flagSP36toSP32 but q takesR14, nextroot1578c. Wordtoggle changes only scalar type, zero priority10/profit3 unchanged; root15780. Both reject retained switch14b9f and targetboundary. Native REG/ILB authenticated; zero credit.",
+      "evidence": "docs/research/2026-12-12-title-screen-match.md",
+      "observation": "Both waits compare the signed low words of int counters. Assigning the palette pointer inside the setup call permits SP + 0 reuse. Direct indexed field loads and a doubled frame index match all 1216 bytes.",
       "do_not_repeat": "Flag-width-only extra-home hypothesis and toggle-width allocation hypothesis are falsified. Setup-only q/direct blinking calls tested: frame success is not exactness. No shared frame-size change: adjacent14f1c uses12byte steps. No declaration/register grid.",
-      "next_question": "Explain original early zero lifetime inR14 versus current global zero clashing with all seven saved-register owners. Current q usesR14 at19..21 and constant1 starts48; initial call immediates are scratch values, so do not claim that allocated constant1 blocks early zero by itself."
+      "next_question": "Keep all five entries and the original 0x14cf4 tail exact while recovering the demo at 0x15794.",
+      "supporting_evidence": [
+        "docs/research/2026-10-17-staged-rank-context.md"
+      ]
     },
     {
       "address": "0x14f1c",
       "state": "accepted",
       "class": "countdown-lifetime-and-global-allocation",
       "evidence": "docs/research/2026-11-19-rank-screen-match.md",
-      "observation": "Exact 488 bytes in rank_tail_149b4.c (verified span 0x14bce-0x152d4). The sibling f_14d50/f_15104 source plus i = i + 1 and a labelled dead if (0) done = 160; before f_2af5e(160, 16, d_67d90) ranks #160 ahead of done and i (ROM r11/r10/r9).",
-      "do_not_repeat": "Do not move the dead line except to the two other matching spots recorded in the research note; do not count f_152d4/f_15794 context.",
-      "next_question": "f_152d4 (0x152d4-0x15794) remains on the non-matching track as rank_152d4.c."
+      "observation": "Exact 488 bytes in rank_tail_149b4.c (verified span 0x14bce-0x15794). The sibling f_14d50/f_15104 source plus i = i + 1 and a labelled dead if (0) done = 160; before f_2af5e(160, 16, d_67d90) ranks #160 ahead of done and i (ROM r11/r10/r9).",
+      "do_not_repeat": "Do not move the dead line except to the two other matching spots recorded in the research note.",
+      "next_question": "Preserve the original 12-byte frame step when changing the later screens."
     },
     {
       "address": "0x14d50",

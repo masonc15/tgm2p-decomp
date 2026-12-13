@@ -120,7 +120,7 @@ These are historical drafts in `tools/shc_probe/cases/wip/`, not a current cover
 - **`0x27e70` (`fixmul_27e70.c`).** Two setters match; the two big functions use the same inline-asm 16.16 multiply as `0xef04`, which the build now supports, so what's left is drafting them.
 - **The record save/load and the piece/playfield draw at `0x15f10` (`draw_15f10.c`).** The checksum and dirty setter are now retained in `src/save_checksum_131e8.c`; writer and reader still differ in register allocation. One of four draw functions matches.
 - **The palette and graphics code at `0x29bf8`–`0x2afc0` (`palette_29bf8.c`, `gfx_2a0d4.c`, `gfx_2ac4c.c`).** In `0x29bf8`, 13 of 15 functions match; `f_29cc6` (225/227) and `f_29f94` (118/124) resisted several thousand variants. In `0x2a0d4` the four small functions match only after a draft of `f_2a576`, which is itself far off.
-- **The rank screens after `0x14b10`.** `src/rank_13484.c` and `src/rank_149b4.c` already cover `0x13484`–`0x14b10`; their older WIP scores are obsolete. The larger routines after that boundary remain unresolved.
+- **The demo at 0x15794.** The [title screen](docs/research/2026-12-12-title-screen-match.md) now matches through 0x15794. The following demo controller is still compiler context.
 - **The HUD unit at `0x101b8` (`hud_101b8.c`).** One 0x1360-byte unit of 16 functions sharing a pool; about half have exact code, but `f_103d0` (72%) throws off the three after it, and `f_10de6`, `f_11336` and `f_11424` aren't written yet.
 - **The board file at `0x255dc` (97.9%, `board_255dc.c`).** 13 of 15 functions match; `f_259ea` has 19 temp-register swaps and `f_26264` needs a dead load in the ROM's `mov #24,rN; add rB,rN; mov.w @rN,rN` form, which only a `volatile` read produces here, and that breaks the scheduling around it.
 - **The rest of `0x120c0`–`0x131e8` (99.0%, `f_120c0_full.c`).** `f_12ad4` swaps the registers of `y` and `rank` in one unrolled loop (about 250 variants failed) and `f_12fa8` has a two-instruction prologue swap. Using this unit as a predecessor didn't change the `0x131e8` save/load functions.
@@ -287,7 +287,7 @@ Other verified spans use the unchanged range checks:
 | `src/hud_ranges_f958.c` | `0x10788`–`0x10942` | 442 | `0xf958` |
 | `src/hud_ranges_f958.c` | `0x10942`–`0x10b28` | 486 | `0xf958` |
 | `src/hud_ranges_f958.c` | `0x10d94`–`0x11254` | 1,216 | `0xf958` |
-| `src/rank_tail_149b4.c` | `0x14bce`–`0x152d4` | 1,798 | `0x149b4` |
+| `src/rank_tail_149b4.c` | `0x14bce`–`0x15794` | 3,014 | `0x149b4` |
 | `src/medal_tail.c` | `0x21862`–`0x2190c` | 170 | `0x216d0` |
 | `src/board_255dc.c` | `0x25f6e`–`0x26264` | 758 | `0x255dc` |
 | `src/board_255dc.c` | `0x2631a`–`0x2635c` | 66 | `0x255dc` |
