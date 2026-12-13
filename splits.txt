@@ -18,14 +18,7 @@
 0x0081cc c-range src/field_hole_81cc.c
 0x008314 c-range src/field_81cc.c
 0x008518 c    src/field_check.c
-0x0085d8 c-prefix src/field_setup_85d8.c
-0x0087b8 c-range src/field_dispatch_87b8.c
-0x00881a c-range src/field_helpers_881a.c
-0x0088fe c-range src/field_reset_88fe.c
-0x008b20 c    src/field_ready_8b20.c
-0x009180 c-range src/field_helpers_881a.c
-0x0095b8 c-range src/field_helpers_881a.c
-0x0096ac asm
+0x0085d8 c    src/field_85d8.c
 0x009b90 c    src/main_loop.c
 0x009c0c c    src/f_9c0c.c
 0x00a226 c-range src/settings_reset_9c0c.c

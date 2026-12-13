@@ -909,16 +909,16 @@ class PrefixCompileTests(unittest.TestCase):
         self.assertNotIn('_f_2733a', names)
 
     def test_field_preparation_completes_shared_pool(self):
-        names, manifest = self.run_case('field_ready_8b20.c', 0x8b20, 0x8c96,
+        names, manifest = self.run_case('field_85d8.c', 0x8b20, 0x8c96, context_start=0x85d8,
                                        literal_tail_calls=True)
         self.assertEqual(manifest['functions'], ['_f_8b20', '_f_8b7c', '_f_8b86'])
         self.assertTrue(set(manifest['functions']).issubset(names))
         self.assertEqual(manifest['kept_bytes'], 374)
-        self.assertEqual(manifest['context_bytes'], 1632)
+        self.assertEqual(manifest['context_bytes'], 5560)
         self.assertFalse(manifest['literal_dependencies'])
         self.assertEqual([p['symbol'] for p in manifest['tail_proofs']], ['_f_20250'])
 
-        names, earlier = self.run_case('field_ready_8b20.c', 0x8b20, 0x8b86,
+        names, earlier = self.run_case('field_85d8.c', 0x8b20, 0x8b86, context_start=0x85d8,
                                       literal_tail_calls=True)
         self.assertNotIn('_f_8b86', names)
         self.assertEqual(earlier['functions'], ['_f_8b20', '_f_8b7c'])
@@ -948,19 +948,19 @@ class PrefixCompileTests(unittest.TestCase):
                  'g_6064880 = g_6064880 & ~0xc6 | 1;', '0x8b25')]:
             with self.subTest(addr=addr):
                 with self.assertRaisesRegex(PrefixError, 'differs from ROM at ' + addr):
-                    self.run_case('field_ready_8b20.c', 0x8b20, 0x8b86,
+                    self.run_case('field_85d8.c', 0x8b20, 0x8b86, context_start=0x85d8,
                                   mutation=(old, new), literal_tail_calls=True)
 
     def test_round_judge_owns_complete_shared_pool(self):
-        names, manifest = self.run_case('field_ready_8b20.c', 0x8b20, 0x9180,
+        names, manifest = self.run_case('field_85d8.c', 0x8b20, 0x9180, context_start=0x85d8,
                                         literal_tail_calls=True)
         self.assertEqual(manifest['functions'], [
             '_f_8b20', '_f_8b7c', '_f_8b86', '_f_8c96', '_f_907c', '_f_9098'])
         self.assertTrue(set(manifest['functions']).issubset(names))
         self.assertNotIn('_f_9180', names)
         self.assertEqual(manifest['kept_bytes'], 1632)
-        self.assertEqual(manifest['context_bytes'], 1632)
-        self.assertEqual(manifest['context_sha256'],
+        self.assertEqual(manifest['context_bytes'], 5560)
+        self.assertEqual(manifest['prefix_sha256'],
                          'a5fd9f61ded159f1cfaea9149f8e7f6cb89c606d13e359737ab11d522bc966dd')
         self.assertFalse(manifest['literal_dependencies'])
         self.assertEqual([t['symbol'] for t in manifest['tail_proofs']], ['_f_20250'])
@@ -972,7 +972,7 @@ class PrefixCompileTests(unittest.TestCase):
                 ('section[k].b & 0xfffff;', 'section[k].b & 0xffffe;', '0x90cb')]:
             with self.subTest(addr=addr):
                 with self.assertRaisesRegex(PrefixError, 'differs from ROM at ' + addr):
-                    self.run_case('field_ready_8b20.c', 0x8b20, 0x9180,
+                    self.run_case('field_85d8.c', 0x8b20, 0x9180, context_start=0x85d8,
                                   mutation=(old, new), literal_tail_calls=True)
 
     def test_field_flag_counter_uses_genuine_consumed_id_context(self):
@@ -1094,8 +1094,72 @@ class PrefixCompileTests(unittest.TestCase):
         self.assertEqual(len(manifest['literal_dependencies']), 7)
         self.assertEqual(manifest.get('tail_proofs', []), [])
 
+    def test_vs_music_unit_covers_all_entries_and_both_tails(self):
+        import build
+        import hashlib
+        from elftools.elf.elffile import ELFFile
+        points = (0x85d8, 0x87b8, 0x881a, 0x88b4, 0x88fe, 0x8b20, 0x8b7c, 0x8b86,
+                  0x8c96, 0x907c, 0x9098, 0x9180, 0x95b8, 0x9648, 0x966c, 0x96ac)
+        src = build.ROOT / 'src/field_85d8.c'
+        with tempfile.TemporaryDirectory() as td:
+            out = Path(td) / 'reset.o'
+            compile_prefix(src, out, 0x88fe, 0x8b20, rom=build.fn.ROM, shcc=build.SHCC,
+                           version=build.SHC_VERSION, flags=build.c_flags(src),
+                           symbols=build.read_symbols(), assembler=build.AS, context_start=0x85d8)
+            self.assertEqual(out.with_suffix('.prefix.bin').read_bytes(),
+                             build.fn.ROM[0x88fe:0x8b20])
+            data = out.with_suffix('.context.bin').read_bytes()
+            self.assertEqual(data, build.fn.ROM[0x85d8:0x9b90])
+            self.assertEqual(len(data), 5560)
+            self.assertEqual(hashlib.sha256(data).hexdigest(),
+                             'c878bef2469bb21cab6c9ab1273c5c74dd9bb3a04e6e632a05d0c3510e7c21f2')
+            with out.with_suffix('.context.o').open('rb') as stream:
+                symbols = ELFFile(stream).get_section_by_name('.symtab').iter_symbols()
+                roots = {s.name: s['st_value'] + 0x85d8 for s in symbols
+                         if s['st_info']['type'] == 'STT_FUNC' and s['st_shndx'] != 'SHN_UNDEF'}
+            self.assertEqual(roots, {f'_f_{a:x}': a for a in points})
+            music = data[0x96ac-0x85d8:]
+            self.assertEqual(len(music), 1252)
+            self.assertEqual(hashlib.sha256(music).hexdigest(),
+                             '7f21ecb17da52bb861c53ad659ea571fe18a95b4bfeea0d13e1b3365e4a630ec')
+            for load, jump, register in [(0x458, 0x468, 2), (0x4a8, 0x4b8, 3)]:
+                self.assertEqual(music[load], 0xd0 | register)
+                literal = (load & ~3) + 4 + 4 * music[load+1]
+                self.assertEqual(int.from_bytes(music[literal:literal+4], 'big'), 0x0602e72a)
+                self.assertEqual(int.from_bytes(music[jump:jump+2], 'big'), 0x402b | register << 8)
+
+    def test_music_rejects_changed_selection_and_fade_order(self):
+        import build
+        src = build.ROOT / 'src/field_85d8.c'
+        for old, new, address in [
+                ('if (0) b->w304 = 1;', '', 0x96bb),
+                ('if (0) g_607929a = 2;', '', 0x96c7),
+                ('if (0) {}\n\t\tif (a->w304)', 'if (a->w304)', 0x97ca),
+                ('if (0) {}\n\t\tif (b->w304)', 'if (b->w304)', 0x9920),
+                ('v > 500)\n\t\t\tv = 500;', 'v > 500)\n\t\t\tv = 499;', 0x97fe),
+                ('v > 500)\n\t\t\t\tv = 500;', 'v > 500)\n\t\t\t\tv = 499;', 0x994a),
+                ('f_2eeaa(g_6079296);\n\t\tbreak;', 'f_2eeaa(g_6079296);\n\t\treturn;', 0x9b18),
+                ('case 9:\n\t\t\t\ttrk = 5;', 'case 9:\n\t\t\t\ttrk = 6;', 0x9a8e),
+                ('g_6079296--;', 'g_6079296++;', 0x9a7f),
+                ('g_6079296++;', 'g_6079296--;', 0x9b41),
+                ('extern void f_2eeaa(char);', 'extern void f_2eeaa(int);', 0x9a09),
+                ('extern void f_2e5aa(char);', 'extern void f_2e5aa(int);', 0x96c3)]:
+            with self.subTest(old=old), tempfile.TemporaryDirectory() as td:
+                source = src.read_text()
+                self.assertIn(old, source)
+                case = Path(td) / 'case.c'
+                case.write_text(source.replace(old, new, 1))
+                out = Path(td) / 'reset.o'
+                compile_prefix(case, out, 0x88fe, 0x8b20, rom=build.fn.ROM, shcc=build.SHCC,
+                               version=build.SHC_VERSION, flags=build.c_flags(case),
+                               symbols=build.read_symbols(), assembler=build.AS, context_start=0x85d8)
+                data = out.with_suffix('.context.bin').read_bytes()
+                self.assertNotEqual(data, build.fn.ROM[0x85d8:0x9b90])
+                self.assertEqual(data[:address-0x85d8], build.fn.ROM[0x85d8:address])
+                self.assertNotEqual(data[address-0x85d8], build.fn.ROM[address])
+
     def test_field_setup_helpers_use_genuine_vs_context(self):
-        names, manifest = self.run_case('field_helpers_881a.c', 0x881a, 0x88fe,
+        names, manifest = self.run_case('field_85d8.c', 0x881a, 0x88fe,
                                         context_start=0x85d8)
         self.assertEqual(manifest['functions'], ['_f_881a', '_f_88b4'])
         self.assertTrue({'_f_881a', '_f_88b4'}.issubset(names))
@@ -1103,7 +1167,7 @@ class PrefixCompileTests(unittest.TestCase):
         self.assertNotIn('_f_87b8', names)
         self.assertNotIn('_f_88fe', names)
         self.assertEqual(manifest['kept_bytes'], 228)
-        self.assertEqual(manifest['context_bytes'], 5524)
+        self.assertEqual(manifest['context_bytes'], 5560)
         self.assertEqual(manifest['literal_dependencies'], [
             dict(pc=0x88b4, target=0x8990, size=4, value='06079292'),
             dict(pc=0x88b8, target=0x8994, size=4, value='06079290'),
@@ -1116,16 +1180,16 @@ class PrefixCompileTests(unittest.TestCase):
         self.assertEqual(manifest.get('tail_proofs', []), [])
 
     def test_vs_controller_keeps_one_entry_with_nine_shared_loads(self):
-        names, manifest = self.run_case('field_helpers_881a.c', 0x9180, 0x95b8,
+        names, manifest = self.run_case('field_85d8.c', 0x9180, 0x95b8,
                                         context_start=0x85d8)
         self.assertEqual(manifest['functions'], ['_f_9180'])
         self.assertIn('_f_9180', names)
         self.assertNotIn('_f_9098', names)
         self.assertNotIn('_f_95b8', names)
         self.assertEqual(manifest['kept_bytes'], 1080)
-        self.assertEqual(manifest['context_bytes'], 5524)
+        self.assertEqual(manifest['context_bytes'], 5560)
         self.assertEqual(manifest['context_sha256'],
-                         '1fe6154bed8b6307cd546e3dcc2c8f4fd8164e6eacd1a54107fc47646178769c')
+                         'c878bef2469bb21cab6c9ab1273c5c74dd9bb3a04e6e632a05d0c3510e7c21f2')
         self.assertEqual(manifest['literal_dependencies'], [
             dict(pc=0x9544, target=0x9610, size=2, value='04a8'),
             dict(pc=0x9546, target=0x9620, size=4, value='0602b74a'),
@@ -1148,21 +1212,21 @@ class PrefixCompileTests(unittest.TestCase):
                  'switch (r) {\n\tcase 3:\n\tdefault:', '0x959d')]:
             with self.subTest(address=address):
                 with self.assertRaisesRegex(PrefixError, 'differs from ROM at ' + address):
-                    self.run_case('field_helpers_881a.c', 0x9180, 0x95b8,
+                    self.run_case('field_85d8.c', 0x9180, 0x95b8,
                                   context_start=0x85d8, mutation=(old, new))
         with self.assertRaisesRegex(PrefixError, 'discarded literal differs at 0x9610'):
-            self.run_case('field_helpers_881a.c', 0x9180, 0x95b8,
+            self.run_case('field_85d8.c', 0x9180, 0x95b8,
                           context_start=0x85d8, mutation=('0x4a8', '0x4a9'))
 
     def test_field_bgm_thresholds_use_genuine_picker_context(self):
-        names, manifest = self.run_case('field_helpers_881a.c', 0x95b8, 0x96ac,
+        names, manifest = self.run_case('field_85d8.c', 0x95b8, 0x96ac,
                                         context_start=0x85d8)
         self.assertEqual(manifest['functions'], ['_f_95b8', '_f_9648', '_f_966c'])
         self.assertTrue({'_f_95b8', '_f_9648', '_f_966c'}.issubset(names))
         self.assertNotIn('_f_9180', names)
         self.assertNotIn('_f_96ac', names)
         self.assertEqual(manifest['kept_bytes'], 244)
-        self.assertEqual(manifest['context_bytes'], 5524)
+        self.assertEqual(manifest['context_bytes'], 5560)
         self.assertEqual(manifest['literal_dependencies'], [
             dict(pc=0x963c, target=0x970e, size=2, value='0384'),
             dict(pc=0x9648, target=0x9710, size=2, value='0118'),
@@ -1214,26 +1278,26 @@ class PrefixCompileTests(unittest.TestCase):
 
     def test_field_dispatch_full_width_return_and_real_context(self):
         import build
-        names, manifest = self.run_case('field_dispatch_87b8.c', 0x87b8, 0x881a,
+        names, manifest = self.run_case('field_85d8.c', 0x87b8, 0x881a,
                                        context_start=0x85d8)
         self.assertEqual(manifest['functions'], ['_f_87b8'])
         self.assertIn('_f_87b8', names)
         self.assertNotIn('_f_85d8', names)
         self.assertNotIn('_f_9180', names)
         self.assertEqual(manifest['kept_bytes'], 98)
-        self.assertEqual(manifest['context_bytes'], 5512)
+        self.assertEqual(manifest['context_bytes'], 5560)
         self.assertEqual(manifest['literal_dependencies'], [
             dict(pc=0x87c8, target=0x8880, size=4, value='06060008'),
             dict(pc=0x87cc, target=0x887c, size=4, value='06064878'),
             dict(pc=0x8808, target=0x8884, size=4, value='06079538'),
         ])
         self.assertEqual(manifest.get('tail_proofs', []), [])
-        source = (build.ROOT / 'src/field_dispatch_87b8.c').read_text()
+        source = (build.ROOT / 'src/field_85d8.c').read_text()
         self.assertEqual(source.count('int f_9180(void)'), 2)
         # Change both declaration and complete definition, preserving C type
         # consistency. Narrowing inserts EXTS.W at87ec and must fail raw matching.
         with self.assertRaisesRegex(PrefixError, 'differs from ROM at 0x87ec'):
-            self.run_case('field_dispatch_87b8.c', 0x87b8, 0x881a,
+            self.run_case('field_85d8.c', 0x87b8, 0x881a,
                           context_start=0x85d8, mutation=(source,
                               source.replace('int f_9180(void)', 'short f_9180(void)')))
 
@@ -1872,7 +1936,7 @@ class PrefixCompileTests(unittest.TestCase):
                 ('field_7004.c',0x7004,0x7264,None,{'_f_7004'},'A',32),
                 ('field_7004.c',0x7004,0x7324,None,{'_f_7004','_f_7264'},'A',32),
                 ('field_81cc.c',0x8430,0x8518,0x81cc,{'_f_8430'},'B',12),
-                ('field_setup_85d8.c',0x85d8,0x87b8,None,{'_f_85d8'},'C',16)]:
+                ('field_85d8.c',0x85d8,0x87b8,None,{'_f_85d8'},'C',16)]:
             with self.subTest(start=start,end=end):
                 exports,manifest=self.run_case(filename,start,end,context_start=origin,
                                                literal_tail_calls=True)
@@ -1884,18 +1948,18 @@ class PrefixCompileTests(unittest.TestCase):
     def test_real_ordered_long_tails_default_rejected(self):
         for filename,start,end,origin in [('field_7004.c',0x7004,0x7324,None),
                                           ('field_81cc.c',0x8430,0x8518,0x81cc),
-                                          ('field_setup_85d8.c',0x85d8,0x87b8,None)]:
+                                          ('field_85d8.c',0x85d8,0x87b8,None)]:
             with self.subTest(start=start), self.assertRaisesRegex(PrefixError,'indirect jump'):
                 self.run_case(filename,start,end,context_start=origin)
 
     def test_real_form_c_tail_needs_reviewed_frame_driver(self):
-        _, manifest = self.run_case('field_setup_85d8.c', 0x85d8, 0x87b8,
+        _, manifest = self.run_case('field_85d8.c', 0x85d8, 0x87b8,
                                     literal_tail_calls=True)
         self.assertEqual([(p['jump_pc'], p['register'], p['literal'], p['target_rom'])
                           for p in manifest['tail_proofs']],
                          [(0x87b4, 3, 0x8878, 0x2b4e8)])
         with self.assertRaisesRegex(PrefixError, 'noncanonical literal tail function'):
-            self.run_case('field_setup_85d8.c', 0x85d8, 0x87b8, literal_tail_calls=True,
+            self.run_case('field_85d8.c', 0x85d8, 0x87b8, literal_tail_calls=True,
                           canonical_functions={})
 
     def test_proof_mode_preserves_previous_middle_spans(self):

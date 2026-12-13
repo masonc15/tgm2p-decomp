@@ -441,11 +441,12 @@
     },
     {
       "address": "0x96ac",
-      "state": "parked-until-joint-clamp-and-address-lifetime-evidence",
-      "evidence": "docs/research/2026-10-17-abi-and-clamp-controls.md",
-      "observation": "Raw target self-bind excluded low registers; removing want/tgt snapshot aliases clears bindings and recovers wantR4,targetR6,tablebaseR7,stateR5. Frame4/two tails restored, case-local casts and address arithmetic retained. Full1248extent/982raw differences incl4missing,protected472 exact; volumeSP0/timerR12 and pointer homes remain wrong. New conditional second-clamp source restores volumeR12/timerSP0 through two priority2 webs, falsifying predicted single priority6 web. Target1260 versus1252 bytes,1051 raw differences plus8 excess,protected472 strict-pass; zero credit.",
-      "next_question": "Recover original clamp instruction sequence and pending/volume/target address roles together with timer-only frame. Recovered volume/timer homes alone do not qualify.",
+      "state": "accepted",
+      "evidence": "docs/research/2026-12-13-music-switch.md",
+      "observation": "The two player clamps, timer, fade cases and sound tails now match all 1252 bytes. The complete 16-entry field unit matches 5560 bytes from 0x85d8 to 0x9b90.",
+      "next_question": "Preserve the two independent sound tails and the switch breaks that restore the frame-counter address.",
       "supporting_evidence": [
+        "docs/research/2026-10-17-abi-and-clamp-controls.md",
         "research/2026-10-13-field96ac-lifetime/REPORT.md",
         "research/2026-10-13-field96ac-lifetime/COMBINED_REVIEW.md",
         "research/2026-10-13-field96ac-table-address/REPORT.md",

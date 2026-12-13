@@ -105,12 +105,54 @@ class BuildTests(unittest.TestCase):
         self.assertEqual(int.from_bytes(data[ct + 16:ct + 20], "big"), 0x30C7C + 1024)
         self.assertEqual(int.from_bytes(data[ct + 24:ct + 28], "big"), 0x06030C7C + 1024)
 
-    @unittest.skipUnless((ROOT / "splits_nonmatching.txt").exists(), "no non-matching units")
-    def test_nonmatching_units_keep_the_alignment_after_them(self):
+    def test_default_nonmatching_list_is_empty_and_reproduces_the_rom(self):
         import shiftable
+        self.assertEqual(shiftable.read_nonmatching(), [])
         with tempfile.TemporaryDirectory() as td:
             data, layout = shiftable.build_shiftable([], Path(td), nonmatching=True)
-            islands = list(Path(td).glob("island_*.s"))
+            self.assertEqual(bytes(data), shiftable.ROM)
+            self.assertEqual(layout["fixups_changed"], 0)
+            self.assertFalse(list(Path(td).glob("island_*.s")))
+            self.assertNotIn("c-nonmatching", {u["kind"] for u in layout["units"]})
+
+    def test_nonmatching_units_keep_the_alignment_after_them(self):
+        import build
+        import shiftable
+        from c_prefix import compile_prefix
+        from unittest.mock import patch
+        # Replay the last genuine nonmatching splice as a test fixture.
+        # The live list is empty. Recompile its preceding 4,308 bytes, with
+        # all eleven loads of literals located in the replacement range.
+        src = ROOT / "src/field_85d8.c"
+        original = build.c_object
+        units = build.read_splits()
+        idx = units.index((0x85d8, 0x9b90, "c", "src/field_85d8.c"))
+        units[idx:idx + 1] = [(0x85d8, 0x96ac, "c-prefix", "src/field_85d8.c"),
+                              (0x96ac, 0x9b90, "asm", None)]
+        with tempfile.TemporaryDirectory() as td:
+            td = Path(td)
+            kept = td / "field_prefix.o"
+            compile_prefix(src, kept, 0x85d8, 0x96ac, rom=build.fn.ROM, shcc=build.SHCC,
+                           version=build.SHC_VERSION, flags=build.c_flags(src),
+                           symbols=build.read_symbols(), assembler=build.AS,
+                           literal_tail_calls=True, canonical_functions=build.reviewed_tail_functions())
+            self.assertEqual(kept.with_suffix(".prefix.bin").read_bytes(), shiftable.ROM[0x85d8:0x96ac])
+            entries = td / "fixture.txt"
+            entries.write_text("0x0096ac 0x009b90 c-nonmatching src/nonmatching/field_96ac.c\n")
+
+            def fixture_object(start, kind, source):
+                if (start, kind) == (0x85d8, "c-prefix"):
+                    return kept
+                return original(start, kind, source)
+
+            with patch.object(build, "read_splits", return_value=units), \
+                    patch.object(build, "c_object", fixture_object):
+                data, layout = shiftable.build_shiftable([], td, nonmatching=True, nm_file=entries)
+            islands = list(td.glob("island_*.s"))
+            self.assertEqual([f.name for f in islands], ["island_0096ac.s"])
+            island = islands[0].read_text()
+            for addr in range(0x970e, 0x9718, 2):
+                self.assertIn(f"__isl_{addr:x}:\t.2byte\t0x{shiftable.ROM[addr:addr+2].hex()}", island)
         self.assertEqual(len(data), 0x100000)
         kinds = {u["kind"] for u in layout["units"]}
         self.assertIn("c-nonmatching", kinds)

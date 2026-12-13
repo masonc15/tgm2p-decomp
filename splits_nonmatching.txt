@@ -2,4 +2,4 @@
 # make shiftable NONMATCHING=1): <start> <end> c-nonmatching <source>. Each replaces an
 # unresolved asm range with functionally equivalent C from src/nonmatching/. These never
 # count as matching coverage and the matching build (make check) never reads this file.
-0x0096ac 0x009b90 c-nonmatching src/nonmatching/field_96ac.c
+# All previous replacements now match. The last music draft is kept for the literal island test.

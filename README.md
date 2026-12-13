@@ -350,6 +350,10 @@ three use only internal literals. Nearby unmatched register/pool bytes remain
 assembly. A compile test explicitly rejects the contaminated `0x105ba` pool
 range. Context functions are neither exported nor counted.
 
+The [music selection and fades](docs/research/2026-12-13-music-switch.md) at 0x96ac
+complete the 5,560-byte VS unit. The last 1,252 bytes now match and
+the optional nonmatching list is empty.
+
 The [first board slot read](docs/research/2026-12-13-first-slot.md) at 0x262cc
 completes the 182-byte animation initializer. All 15 functions from
 0x255dc to 0x2635c now match in one 3,456-byte C object.
