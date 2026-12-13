@@ -156,8 +156,7 @@
 0x026264 asm
 0x02631a c-range src/board_255dc.c
 0x02635c c    src/board_2635c.c
-0x02657c asm
-0x026cb0 c    src/board_redraw_26cb0.c
+0x02657c c    src/board_redraw_2657c.c
 0x0278c0 c-range src/board_clear_278c0.c
 0x027b50 c-range src/board_scroll_27b50.c
 0x027e70 c-prefix src/wave_27e70.c

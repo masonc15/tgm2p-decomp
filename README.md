@@ -350,9 +350,13 @@ three use only internal literals. Nearby unmatched register/pool bytes remain
 assembly. A compile test explicitly rejects the contaminated `0x105ba` pool
 range. Context functions are neither exported nor counted.
 
+The [board scroll update](docs/research/2026-12-13-board-scroll.md) at 0x2657c
+adds 1,844 bytes. All 21 functions from the scroll update through the
+cache update now share a 4,932-byte C object.
+
 The [board strip writers](docs/research/2026-12-13-board-strips.md) at 0x26cb0
-and 0x26e18 add 692 bytes. The column and row loops now link with the
-redraw and cache in a single 3,088-byte C object.
+and 0x26e18 add 692 bytes. Their original 3,088-byte context is preserved
+inside the larger scroll unit.
 
 The [board redraw](docs/research/2026-12-13-board-redraw.md) at 0x26ff0
 adds 572 bytes. The original redraw unit covered all 18 functions from

@@ -13,7 +13,7 @@ class NativeRedrawLockTests(unittest.TestCase):
         from c_prefix import compile_prefix
         return compile_prefix(src, out, 0x26faa, 0x26ff0, rom=build.fn.ROM,
             shcc=build.SHCC, version=build.SHC_VERSION, flags=build.c_flags(src),
-            symbols=build.read_symbols(), assembler=build.AS, context_start=0x26cb0)
+            symbols=build.read_symbols(), assembler=build.AS, context_start=0x2657c)
 
     def compile_lookup(self, src, out, rom):
         import build
@@ -21,7 +21,7 @@ class NativeRedrawLockTests(unittest.TestCase):
         return compile_prefix(src, out, 0x2722c, 0x27310, rom=rom,
                               shcc=build.SHCC, version=build.SHC_VERSION,
                               flags=build.c_flags(src), symbols=build.read_symbols(),
-                              assembler=build.AS, context_start=0x26cb0)
+                              assembler=build.AS, context_start=0x2657c)
 
     def test_lookup_retains_real_redraw_pool(self):
         import build
@@ -29,14 +29,16 @@ class NativeRedrawLockTests(unittest.TestCase):
         rom = build.fn.ROM
         with tempfile.TemporaryDirectory() as td:
             out = Path(td) / 'lookup.o'
-            self.compile_lookup(build.ROOT / 'src/board_redraw_26cb0.c', out, rom)
+            self.compile_lookup(build.ROOT / 'src/board_redraw_2657c.c', out, rom)
             proof = json.loads(out.with_suffix('.prefix.json').read_text())
             self.assertEqual(proof['functions'], ['_f_2722c'])
             self.assertEqual(proof['kept_bytes'], 228)
-            self.assertEqual(proof['context_bytes'], 3088)
+            self.assertEqual(proof['context_bytes'], 4932)
             self.assertEqual(proof['literal_dependencies'], [])
             self.assertEqual(out.with_suffix('.prefix.bin').read_bytes(), rom[0x2722c:0x27310])
             context = out.with_suffix('.context.bin').read_bytes()
+            self.assertEqual(context, rom[0x2657c:0x278c0])
+            context = context[0x26cb0 - 0x2657c:]
             self.assertEqual(context, rom[0x26cb0:0x278c0])
             context = context[0x26f64 - 0x26cb0:]
             self.assertEqual(context, rom[0x26f64:0x278c0])
@@ -44,9 +46,9 @@ class NativeRedrawLockTests(unittest.TestCase):
             self.assertEqual(context[:140], rom[0x26f64:0x26ff0])
             with out.with_suffix('.context.o').open('rb') as stream:
                 symtab = ELFFile(stream).get_section_by_name('.symtab')
-                roots = {s.name: s['st_value'] + 0x26cb0 for s in symtab.iter_symbols()
+                roots = {s.name: s['st_value'] + 0x2657c for s in symtab.iter_symbols()
                          if s['st_info']['type'] == 'STT_FUNC' and s['st_shndx'] != 'SHN_UNDEF'}
-                self.assertEqual(len(roots), 20)
+                self.assertEqual(len(roots), 21)
             self.assertEqual({name: pc for name, pc in roots.items() if 0x26f64 <= pc < 0x27310},
                              {'_f_26f64': 0x26f64, '_f_26faa': 0x26faa,
                               '_f_26ff0': 0x26ff0, '_f_2722c': 0x2722c})
@@ -62,7 +64,7 @@ class NativeRedrawLockTests(unittest.TestCase):
     def test_lookup_rejects_changed_selector_and_both_remainder_literals(self):
         import build
         from c_prefix import PrefixError
-        src = build.ROOT / 'src/board_redraw_26cb0.c'
+        src = build.ROOT / 'src/board_redraw_2657c.c'
         with tempfile.TemporaryDirectory() as td:
             out = Path(td) / 'lookup.o'
             for pc in (0x272cc, 0x272d8):
@@ -84,7 +86,7 @@ class NativeRedrawLockTests(unittest.TestCase):
         from elftools.elf.elffile import ELFFile
         with tempfile.TemporaryDirectory() as td:
             out = Path(td) / 'kept.o'
-            self.compile(build.ROOT / 'src/board_redraw_26cb0.c', out)
+            self.compile(build.ROOT / 'src/board_redraw_2657c.c', out)
             raw = out.with_suffix('.prefix.bin').read_bytes()
             self.assertEqual(raw, build.fn.ROM[0x26faa:0x26ff0])
             self.assertEqual(len(raw), 70)
@@ -116,7 +118,7 @@ class NativeRedrawLockTests(unittest.TestCase):
     def test_narrow_incoming_arguments_remove_required_spills_and_reject(self):
         import build
         from c_prefix import PrefixError
-        source = (build.ROOT / 'src/board_redraw_26cb0.c').read_text()
+        source = (build.ROOT / 'src/board_redraw_2657c.c').read_text()
         source = source.replace('void f_26faa(long, long, long, long);',
                                 'void f_26faa(short, short, short, long);')
         needle = 'void f_26faa(long i, long cur, long k, long flag)'
@@ -139,14 +141,14 @@ class NativeCurrentRedrawTests(unittest.TestCase):
         from c_prefix import compile_prefix
         return compile_prefix(src, out, 0x26f64, 0x26ff0, rom=build.fn.ROM,
             shcc=build.SHCC, version=build.SHC_VERSION, flags=build.c_flags(src),
-            symbols=build.read_symbols(), assembler=build.AS, context_start=0x26cb0)
+            symbols=build.read_symbols(), assembler=build.AS, context_start=0x2657c)
 
     def test_both_complete_wrappers_and_owned_pool(self):
         import build
         from elftools.elf.elffile import ELFFile
         with tempfile.TemporaryDirectory() as td:
             out = Path(td) / 'kept.o'
-            self.compile(build.ROOT / 'src/board_redraw_26cb0.c', out)
+            self.compile(build.ROOT / 'src/board_redraw_2657c.c', out)
             raw = out.with_suffix('.prefix.bin').read_bytes()
             self.assertEqual(raw, build.fn.ROM[0x26f64:0x26ff0])
             self.assertEqual(len(raw), 140)
@@ -165,7 +167,7 @@ class NativeCurrentRedrawTests(unittest.TestCase):
     def test_pointer_add_recipe_cannot_displace_the_following_wrapper(self):
         import build
         from c_prefix import PrefixError
-        source = (build.ROOT / 'src/board_redraw_26cb0.c').read_text()
+        source = (build.ROOT / 'src/board_redraw_2657c.c').read_text()
         needle = '*(short *)&g_60ad27c[offset]'
         self.assertEqual(source.count(needle), 1)
         source = source.replace(needle, '*(short *)((char *)g_60ad27c + offset)')

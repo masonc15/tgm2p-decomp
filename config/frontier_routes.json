@@ -269,13 +269,14 @@
     },
     {
       "address": "0x2657c",
-      "state": "parked-until-coordinate-and-pointer-lifetime-evidence",
+      "state": "accepted",
       "class": "stack-abi-loop-shape-and-pool-layout",
-      "evidence": "docs/research/2026-10-17-native-storage-trials.md",
-      "observation": "Five ordinary launches recover7genuine function bodies; old archive2657c/26e18/26ff0/2722c bodies were synthetic g_dummy stubs and excluded. Correct26e18 stack order is px,row,py,x; explicit redraw do-loops remove unintended4fold unrolling. Latest context3320vs3476target, final helper156early,3330fixed-target differences including156missing. Parent8links reproduce and corrected row writer passes96controlled ROM cases in each of2contexts; zero credit. Later parent recovered exact70byte redraw-lock wrapper using incominglong args and narrowcallee; those bytes are now accepted in dedicated26faacontext, remainingproducer still unresolved. Current-redraw helper26f64 is now accepted with26faa in one140byte interval; registeroffset plusindexedbank-column consumer recovered its70bytes. Authenticated native trial splits row count from pixel height: cur moves to original R9, but pixel height takes R8 and local still spills. Frame stays24 rather than28, next root26c6c (68 early), target1719 raw differences. All later roots/residual counts unchanged; zero gain. Newer functional-track source in coherent legacy-call full context also fails: frame24, next root26c38 (120 early),1758 raw target differences.100 sampled trials pass but grant no exactness credit.",
+      "evidence": "docs/research/2026-12-13-board-scroll.md",
+      "observation": "The scroll producer matches all 1844 bytes. Short column coordinates keep x in R8, the field pointer and first py share SP+0, and the height and later py values reuse SP+12. One ordinary 4932-byte C object covers all 21 functions through 0x278c0. The earlier nonmatching producer is retired.",
       "do_not_repeat": "No synthetic predecessor restoration; no repeated narrow step declarations (byte-identical) or blind scratch/pragma/ABI controls. Keep linear pool scans diagnostic. Do not repeat the row-count/pixel-height split without new lifetime evidence. Do not repeat the coherent legacy-ABI/newer semantic-body combination without new compiler evidence.",
-      "next_question": "Explain original local-coordinate R8 and field-pointer SP0 together; target recomputes initial coordinate while native CSE shares it. Preserve genuine declarations and ABI; no padding or arbitrary volatile shaping.",
+      "next_question": "Retain the seven interval proofs, all 21 entry offsets and byte-exact scroll calls when changing the board source.",
       "supporting_evidence": [
+        "docs/research/2026-10-17-native-storage-trials.md",
         "research/2026-10-13-resume-2657c/REPORT.md",
         "research/2026-10-17-board2657c-semantic/REPORT.md"
       ]

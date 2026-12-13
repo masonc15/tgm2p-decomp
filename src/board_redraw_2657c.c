@@ -1,8 +1,8 @@
-/* rom: 0x26cb0 len: 0xc10 func: f_26cb0 flags: -macsave=1 -optimize=1 -speed */
-/* Board strip writers, redraw, tile queue, callbacks and cache.
-  * See docs/research/2026-12-13-board-strips.md.
-  */
- struct field {
+/* rom: 0x2657c len: 0x1344 func: f_2657c flags: -macsave=1 -optimize=1 -speed */
+/* Board scrolling, strip writers, redraw, tile queue, callbacks and cache.
+ * See docs/research/2026-12-13-board-scroll.md.
+ */
+struct field {
 	short w0;
 	short w2;
 	short w4;
@@ -108,6 +108,146 @@ void f_26f64(short, int);
 void f_26faa(long, long, long, long);
 void f_26e18(short, struct animent *, struct rec104 *, short, short, short, short, short);
 void f_26cb0(short, struct rec104 *, short, short, short);
+
+/* Update the exposed rows and columns for the selected scroll bank. */
+void f_2657c(long i)
+{
+    struct field *f;
+    struct rec104 *l;
+    struct animent *ae;
+    short w6, k;
+    short px, row, remain, x;
+    unsigned long n, n16;
+
+    w6 = (f = REC(i))->w6;
+    if (f->a24[w6] < 0)
+        return;
+    l = (struct rec104 *)((char *)g_60ad228 + (short)(f->a24[w6] * 104));
+    k = l->w84;
+    px = (-l->l24[k] >> 4) + (-l->l76 >> 4);
+    x = -l->l24[k] >> 4;
+    n = f->w16 ? 28 : 20;
+    /* Inactive use keeps the local column in R8 across row writes. */
+    if (0) x = x + px;
+    if (n > 30)
+        n = 30;
+
+    /* Apply single-row requests before consuming the vertical delta. */
+    if (l->w74 && l->w70[k] == -1) {
+        long py = (-l->l32[k] - 16) >> 4;
+        short y = ((-l->l40[k] - 16) >> 4) + (-l->l80 >> 4);
+        ae = f_2722c(i, y, &row, &remain);
+        f_26e18(i, ae, l, k, px, row, py, x);
+        l->w60[k] += 16;
+    } else if (0) {
+        /* Keep the field pointer in a call-crossing lifetime on this
+         * inactive path. The first row's py can reuse its stack slot. */
+        if (f_26098() && f && f->w16 && f->w6)
+            return;
+    }
+    n16 = n << 4;
+    if (l->w74 && l->w70[k] == 1) {
+        unsigned long py = (-l->l32[k] + n16) >> 4;
+        short y = ((-l->l40[k] + n16) >> 4) + (-l->l80 >> 4);
+        ae = f_2722c(i, y, &row, &remain);
+        f_26e18(i, ae, l, k, px, row, py, x);
+        l->w60[k] -= 16;
+    }
+    if (l->w90[k] == 1) {
+        unsigned long py = (-l->l32[k] + l->l40[k] + n16) >> 4;
+        short y;
+        /* Inactive call makes SHC reload the height for the lookup. */
+        if (0) f_26098();
+        y = (n16 >> 4) + (-l->l80 >> 4);
+        ae = f_2722c(i, y, &row, &remain);
+        f_26e18(i, ae, l, k, px, row, py, x);
+        l->w90[k] = 0;
+    }
+    if (l->w90[k] == -1) {
+        long py = (l->l40[k] - l->l32[k] - 16) >> 4;
+        short y = (-l->l80 >> 4) - 1;
+        ae = f_2722c(i, y, &row, &remain);
+        f_26e18(i, ae, l, k, px, row, py, x);
+        l->w90[k] = 0;
+    }
+
+    if (l->w60[k] < 0) {
+        if ((l->w60[k] >> 4) < -20) {
+            f_26ff0(i, w6, k);
+        } else {
+            short px2, x2, c;
+            unsigned long py, y;
+            px2 = (-l->l24[k] >> 4) + (-l->l76 >> 4);
+            x2 = -l->l24[k] >> 4;
+            py = (-l->l32[k] + n16 + l->w60[k] + 16) >> 4;
+            y = ((-l->l40[k] + n16 + l->w60[k] + 16) >> 4) + (-l->l80 >> 4);
+            for (c = l->w60[k] >> 4; c < 0; c++, y++, py++) {
+                ae = f_2722c(i, y, &row, &remain);
+                f_26e18(i, ae, l, k, px2, row, py, x2);
+            }
+        }
+        l->w60[k] %= 16;
+    }
+    if (l->w60[k] > 0) {
+        if ((l->w60[k] >> 4) > 20) {
+            f_26ff0(i, w6, k);
+        } else {
+            short px2, x2, c;
+            long py, y;
+            px2 = (-l->l24[k] >> 4) + (-l->l76 >> 4);
+            x2 = -l->l24[k] >> 4;
+            py = ((-l->l32[k] + l->w60[k]) >> 4) - 2;
+            y = ((-l->l40[k] + l->w60[k]) >> 4) + (-l->l80 >> 4) - 2;
+            for (c = l->w60[k] >> 4; c > 0; c = c - 1, py--, y--) {
+                ae = f_2722c(i, y, &row, &remain);
+                f_26e18(i, ae, l, k, px2, row, py, x2);
+            }
+        }
+        l->w60[k] %= 16;
+    }
+
+    /* The column loops divide toward zero for their iteration counts.
+     * Their redraw cutoffs use arithmetic shifts. */
+    if (l->w68 && l->w64[k] == -1) {
+        short cx, cc;
+        cx = (short)((-l->l24[k] >> 4) + (-l->l76 >> 4)) - 1;
+        cc = -l->l24[k] >> 4;
+        cc -= 1;
+        f_26cb0(i, l, k, cx, cc);
+        l->w56[k] += 16;
+    }
+    if (l->w68 && l->w64[k] == 1) {
+        short cx, cc;
+        cx = (short)(((-l->l24[k] + 224) >> 4) + (-l->l76 >> 4));
+        cc = (-l->l24[k] + 224) >> 4;
+        f_26cb0(i, l, k, cx, cc);
+        l->w56[k] -= 16;
+    }
+    if (l->w56[k] < 0) {
+        if ((l->w56[k] >> 4) < -14) {
+            f_26ff0(i, w6, k);
+        } else {
+            short cx, cc, c;
+            cx = (short)(((-l->l24[k] + l->w56[k] + 224) >> 4) + (-l->l76 >> 4)) + 1;
+            cc = (short)((-l->l24[k] + l->w56[k] + 224) >> 4) + 1;
+            for (c = l->w56[k] / 16; c < 0; c++, cx++, cc++)
+                f_26cb0(i, l, k, cx, cc);
+        }
+        l->w56[k] %= 16;
+    }
+    if (l->w56[k] > 0) {
+        if ((l->w56[k] >> 4) > 14) {
+            f_26ff0(i, w6, k);
+        } else {
+            short c, cx, cc;
+            cx = (short)(((-l->l24[k] + l->w56[k]) >> 4) + (-l->l76 >> 4)) - 2;
+            cc = (short)((-l->l24[k] + l->w56[k]) >> 4) - 2;
+            for (c = l->w56[k] / 16; c > 0; c = c - 1, cx--, cc = cc - 1)
+                f_26cb0(i, l, k, cx, cc);
+        }
+        l->w56[k] %= 16;
+    }
+}
 
 /* Write one wrapping column, including two rows on each side. */
 void f_26cb0(short i, struct rec104 *l, short k, short px, short x)
