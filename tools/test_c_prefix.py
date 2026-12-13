@@ -444,6 +444,39 @@ class PrefixCompileTests(unittest.TestCase):
         self.assertEqual(manifest['literal_dependencies'], [])
         self.assertEqual(manifest.get('tail_proofs', []), [])
 
+    def test_complete_ranking_code(self):
+        src = 'rankcode_238fc.c'
+        names, proof = self.run_case(src, 0x238fc, 0x23f08)
+        self.assertTrue({'_f_238fc', '_f_23e3e'} <= names)
+        self.assertEqual(proof['functions'], ['_f_238fc', '_f_23e3e'])
+        self.assertEqual(proof['context_bytes'], 1548)
+        self.assertEqual(proof['kept_bytes'], 1548)
+        self.assertEqual(proof['context_sha256'],
+                         'b74e4d167b8294e12e8e736c82ba4f69d4300f506b25ce66f3fc0519f10d3665')
+        self.assertEqual(proof['literal_dependencies'], [])
+        self.assertFalse(proof.get('tail_proofs'))
+        _, draw = self.run_case(src, 0x23e3e, 0x23f08, context_start=0x238fc)
+        self.assertEqual(draw['functions'], ['_f_23e3e'])
+        self.assertEqual(draw['kept_bytes'], 202)
+        self.assertEqual(draw['context_sha256'], proof['context_sha256'])
+        self.assertEqual(draw['literal_dependencies'], [])
+
+    def test_ranking_code_rejects_ring_checksum_mode_and_drawing_changes(self):
+        closure = ('ring = &g_6077608.nodes;\n'
+                   '\tg_6077608.nodes[15].next = &(*ring)[0];')
+        for old, new, address in [
+                (closure, 'g_6077608.nodes[15].next = g_6077608.nodes;', '0x239d8'),
+                ('r = f_2beca(32);', 'r = f_2beca(31);', '0x239f3'),
+                ('/* k still holds w38a here, as in the ROM */', 'k = 1;', '0x23901'),
+                ('x = x + 10;', 'x += 10;', '0x23e42')]:
+            with self.subTest(old=old), self.assertRaisesRegex(
+                    PrefixError, 'differs from ROM at ' + address):
+                self.run_case('rankcode_238fc.c', 0x238fc, 0x23f08, mutation=(old, new))
+        for old, new in [('i = i + 1', 'i++'), ('sum += c[2]', 'sum += c[1]')]:
+            with self.subTest(old=old), self.assertRaisesRegex(
+                    PrefixError, 'prefix must start/end at contextual function boundaries'):
+                self.run_case('rankcode_238fc.c', 0x238fc, 0x23f08, mutation=(old, new))
+
     def test_complete_rankcode_splice(self):
         names, proof = self.run_case('rankcode_splice_238a8.c', 0x238a8, 0x238fc)
         self.assertIn('_f_238a8', names)

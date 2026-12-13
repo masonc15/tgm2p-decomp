@@ -46,10 +46,13 @@
       "address": "0x23e3e",
       "state": "accepted",
       "class": "translation-unit-layout",
-      "evidence": "docs/research/2026-10-10-rankcode-drawing-match.md",
-      "observation": "Ordinary SHC source retains exact202 bytes [23e3e,23f08), including entire20-byte shared pool. Strict proof,278 tests,two cold whole-ROM replays and canonical check pass. Genuine predecessor1346 bytes are excluded.",
+      "evidence": "docs/research/2026-12-13-ranking-code-match.md",
+      "observation": "The 202-byte drawing suffix and pool still match in the complete source at 0x238fc. The former excluded predecessor is now only a fixture for strict suffix tests.",
       "do_not_repeat": "Rebasing the context, artificial padding, and prior coordinate/control matrices.",
-      "next_question": "Drawing resolved. Investigate real predecessor238fc operations while preserving this exact suffix; no further drawing-coordinate sweeps."
+      "next_question": "Keep both the whole-unit and suffix comparisons.",
+      "supporting_evidence": [
+        "docs/research/2026-10-10-rankcode-drawing-match.md"
+      ]
     },
     {
       "address": "0x277d0",
@@ -114,12 +117,15 @@
     },
     {
       "address": "0x238fc",
-      "state": "parked-until-cast-web-evidence",
+      "state": "accepted",
       "class": "typed-address-expression-and-code-generation",
-      "evidence": "docs/research/2026-10-10-lifetime-graph-round.md",
-      "observation": "q priority2 blocked by i/R4, cast-base clones/R5,R6 and constant15/R7; saved registers require priority3. SP4 is independent call-crossing node15 pointer. Direct q reads CSE back to one use, identical1548bytes/raw1364/root23e40, protected202 fails.17launches,zero gain.",
+      "evidence": "docs/research/2026-12-13-ranking-code-match.md",
+      "observation": "SHC emits all 1,548 bytes including the drawing routine and the shared pool. A ring in shared scratch storage, int masks, explicit counter updates and the indexed closing link preserve register choices and the immediate at 0x239d8.",
       "do_not_repeat": "Previous uniformaddress, counterwidth and signed-address families without changed evidence; field-behind-bytecast is now verified to change the scalar type gate in corrected context, but this exact control fails roots/suffix. Do not repeat or restore erroneous rank fallback to chase score. Direct q->c array consumers collapse by CSE and are byte-identical; stop repeated-use variants without changed native tree.",
-      "next_question": "Explain typed base-cast clone retention or original scalar-field layout with new native definition-tree evidence. Predict changed competing web before source control; removing q alone does not remove independent SP4."
+      "next_question": "Retain both roots and the grade word when no mode bit overrides it.",
+      "supporting_evidence": [
+        "docs/research/2026-10-10-lifetime-graph-round.md"
+      ]
     },
     {
       "address": "0x238a8",

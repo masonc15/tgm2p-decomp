@@ -116,7 +116,7 @@ These are historical drafts in `tools/shc_probe/cases/wip/`, not a current cover
 - **The board clear at `0x278c0` (`board_278c0.c`), the board update at `0x27b50` (`board_27b50.c`) and the list shuffle at `0x21d94` (`shuffle_21d94.c`).** All held back by register allocation.
 - **`f_1c200` (99.4%, `item_1c200.c`).** Four instructions in case 2's random-column loop swap `r2`/`r3`.
 - **More script ops at `0xf200` (`vm_f200.c`).** `f_f200` is at 93.2%, with the sprite-result and zero temporaries swapped between `r5` and `r6`. `f_f29a` needs more than stack-slot reordering, and `f_f3a2` is still a stub in this draft. The empty handlers at `0xf4dc`–`0xf518` are linked separately. The old `vm_f958.c` and `vm_fdd8.c` drafts are superseded by `src/hud_f958.c`, which covers `0xf958`–`0x100a4`.
-- **The task dispatch file at `0x23f08` (99.7%, `task_23f08.c`).** 22 of 23 functions are byte-exact; `f_2452e` swaps which of two registers receives a load. The empty handlers now in `stubs_23f08.c` belong to this file and must be defined before their uses (an `extern` function's address gets hoisted out of loops, a same-file one doesn't), so the finished case replaces that stub file. `objfile_248a8.c`, the file after it, is at 98.7%: only `f_251cc` (61%) is off, a pure register rotation that about 1,500 variants didn't move. `rankcode_238fc.c` is a draft of the ranking-code generator at `0x238fc`.
+- **The task dispatch file at `0x23f08` (99.7%, `task_23f08.c`).** 22 of 23 functions are byte-exact; `f_2452e` swaps which of two registers receives a load. The empty handlers now in `stubs_23f08.c` belong to this file and must be defined before their uses (an `extern` function's address gets hoisted out of loops, a same-file one doesn't), so the finished case replaces that stub file. `objfile_248a8.c`, the file after it, is at 98.7%: only `f_251cc` (61%) is off, a pure register rotation that about 1,500 variants didn't move.
 - **`0x27e70` (`fixmul_27e70.c`).** Two setters match; the two big functions use the same inline-asm 16.16 multiply as `0xef04`, which the build now supports, so what's left is drafting them.
 - **The record save/load and the piece/playfield draw at `0x15f10` (`draw_15f10.c`).** The checksum and dirty setter are now retained in `src/save_checksum_131e8.c`; writer and reader still differ in register allocation. One of four draw functions matches.
 - **The HUD unit at `0x101b8` (`hud_101b8.c`).** One 0x1360-byte unit of 16 functions sharing a pool; about half have exact code, but `f_103d0` (72%) throws off the three after it, and `f_10de6`, `f_11336` and `f_11424` aren't written yet.
@@ -349,6 +349,10 @@ verification. The first range checks one outside literal at `0x105f0`; the other
 three use only internal literals. Nearby unmatched register/pool bytes remain
 assembly. A compile test explicitly rejects the contaminated `0x105ba` pool
 range. Context functions are neither exported nor counted.
+
+The [ranking-code generator](docs/research/2026-12-13-ranking-code-match.md) at 0x238fc
+packs player data into a ring of 16 nodes. The generator, the two rows
+of text drawn at 0x23e3e and their pool match all 1,548 bytes together.
 
 The [ranking-code splice](docs/research/2026-12-12-rankcode-splice-match.md) at 0x238a8 links all
 84 bytes as a separate C object. It writes five links into a table of

@@ -20,7 +20,7 @@ class NativeRankCodeDrawTests(unittest.TestCase):
         from elftools.elf.elffile import ELFFile
         with tempfile.TemporaryDirectory() as temporary:
             out=Path(temporary)/'kept.o'
-            self.compile(build.ROOT/'src/rankcode_draw_23e3e.c',out)
+            self.compile(build.ROOT/'src/fixtures/rankcode_draw_23e3e.c',out)
             raw=out.with_suffix('.context.bin').read_bytes()
             self.assertEqual(len(raw),1548)
             self.assertNotEqual(raw[:1346],build.fn.ROM[0x238fc:0x23e3e])
@@ -40,7 +40,7 @@ class NativeRankCodeDrawTests(unittest.TestCase):
     def test_semantically_equivalent_update_is_rejected(self):
         import build
         from c_prefix import PrefixError
-        source=(build.ROOT/'src/rankcode_draw_23e3e.c').read_text()
+        source=(build.ROOT/'src/fixtures/rankcode_draw_23e3e.c').read_text()
         self.assertEqual(source.count('x = x + 10;'),1)
         source=source.replace('x = x + 10;','x += 10;')
         with tempfile.TemporaryDirectory() as temporary:
