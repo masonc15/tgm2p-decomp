@@ -1,7 +1,6 @@
-/* rom: 0x1c8c len: 0x432 func: f_1c8c context-rom: 0x1278 literal-tail-calls: 1 flags: -macsave=1 -optimize=1 -speed */
-/* Retain 0x1c8c..0x20be and 0x29ea..0x2e4c in their original startup
- * context. The intervening menu still has two registers exchanged.
- * Only the two verified ranges are exported from this source. */
+/* rom: 0x1278 len: 0x1cc4 func: f_1278 flags: -macsave=1 -optimize=1 -speed */
+/* Field initialization, state dispatch, menu and player input.
+ * All nineteen functions share their original branches and literal pools. */
 struct cell {
 	short w0;
 	char b2;
@@ -637,11 +636,13 @@ void f_20be(struct field *f)
 	short i;
 	short k;
 	short s;
-	short j;
+	unsigned long mode;
+	int state;
 
 	x = f->b30e == 0 ? 16 : 32;
 	if (f->b2fc[0] != 30)
 		f_10942(f);
+	mode = 0x10000000;
 	switch (f->b2fc[0]) {
 	case 0:
 		f->b2fc[0] = 10;
@@ -651,6 +652,13 @@ void f_20be(struct field *f)
 			g_6079274[f->b30e][i] = -(i * 30);
 		f->w300[0] = 0;
 		f_1fce(f, f->w300[0]);
+		/* SHC ranks the palette routine against the mode mask. These
+		 * inactive palette choices put them in R9 and R8 respectively. */
+		if (0) {
+			f_2af5e(14, 1, 0x68b10);
+			f_2af5e(x, 16, 0x65310);
+			f_2af5e(x, 16, 0x64b10);
+		}
 		f_2af5e(x, 16, 0x64710);
 		f_2af5e(15, 1, 0x68ad0);
 		f_2af5e(14, 1, 0x68b10);
@@ -677,9 +685,6 @@ void f_20be(struct field *f)
 			}
 		}
 	case 10:
-		/* Inactive use of 1 ranks the peer mask into R8 and leaves
-		 * the palette temporary on the stack. */
-		if (0) g_6060008 = 1;
 		p = f->w314;
 		for (i = 0; i < 4; i++) {
 			if (g_6079274[f->b30e][i] < 63)
@@ -692,7 +697,7 @@ void f_20be(struct field *f)
 		f_e490(p - f_e39c(g_603284c) / 2, 105, g_603284c, f->w300[0] == 1 ? 15 : 14, 0);
 		f_e490(p - f_e39c(g_6032854) / 2, 122, g_6032854, f->w300[0] == 2 ? 15 : 14, 0);
 		f_e490(p - f_e39c(g_603285c) / 2, 137, g_603285c, f->w300[0] == 3 ? 15 : 14, 0);
-		if (f->other->u308.l308 & 0x10000000)
+		if (f->other->u308.l308 & mode)
 			f_e490(p - f_e39c(g_6032868) / 2, 154, g_6032868, f->w300[0] == 4 ? 15 : 14, 0);
 		o = f->w300[0];
 		k = f_29ea(f);
@@ -700,7 +705,7 @@ void f_20be(struct field *f)
 			if (f->w300[0] > 0)
 				f->w300[0]--;
 		} else if (k & 0x40) {
-			if (f->other->u308.l308 & 0x10000000) {
+			if (f->other->u308.l308 & mode) {
 				if (f->w300[0] < 4)
 					f->w300[0]++;
 			} else {
@@ -708,7 +713,7 @@ void f_20be(struct field *f)
 					f->w300[0]++;
 			}
 		}
-		if (f->other->u308.l308 & 0x10000000)
+		if (f->other->u308.l308 & mode)
 			f->w300[0] %= 5;
 		else
 			f->w300[0] %= 4;
@@ -780,8 +785,13 @@ void f_20be(struct field *f)
 		if (o != f->w300[0])
 			f_2e6fc(13);
 		s = f->other->u35c.b.b35d;
-		if ((f->other->u308.l308 & 0x10000000) | (s == 7) | (s == 11) ||
-		    (f->other->u308.l308 & 0x20)) {
+		/* Consume the mask before widening the peer state. Both state
+		 * comparisons contribute to the result before the last test. */
+		if (mode &= f->other->u308.l308,
+		    state = s,
+		    mode |= (state == 7),
+		    mode |= (state == 11),
+		    mode || (f->other->u308.l308 & 0x20)) {
 			g_6064880 &= ~0x1000;
 			f->b2fc[0] = 10;
 			f->w300[0] = 0;

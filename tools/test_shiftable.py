@@ -257,17 +257,33 @@ class SourceBuildTests(unittest.TestCase):
             words = [int.from_bytes(data[a:a + 4], "big") for a in range(lma & ~3, lma + 0x100, 4)]
             self.assertIn(value, words, name)
 
+    def build_with_reset_cut(self, mod):
+        """Exercise the original cut-source layout after unifying startup."""
+        from unittest.mock import patch
+        import build
+        import shiftable
+        segments = list(build.read_splits())
+        index = segments.index((0x1278, 0x2f3c, "c", "src/startup_tail.c"))
+        segments[index:index + 1] = [
+            (0x1278, 0x1896, "c-prefix", "src/startup_setup_1278.c"),
+            (0x1896, 0x1914, "c-range", "src/startup_reset_1896.c"),
+            (0x1914, 0x1c8c, "c-range", "src/startup_dispatch_1914.c"),
+            (0x1c8c, 0x2e4c, "c-range", "src/startup_tail.c"),
+            (0x2e4c, 0x2f3c, "c-range", "src/startup_input_2efc.c"),
+        ]
+        with patch.object(build, "read_splits", return_value=segments):
+            return shiftable.build_shiftable([], self.out, source=True, mod=mod)
+
     def test_a_context_source_cannot_own_variables(self):
         # src/startup_reset_1896.c is compiled for the unit that owns f_1896
         # and f_18ca, and holds copies of three functions other units own
-        import shiftable
         src = (ROOT / "src" / "startup_reset_1896.c").read_text()
         head = "void f_1896(struct field *f)\n{\n\tshort i;\n\n"
         self.assertIn(head, src)
         mod = self.mod({"src/startup_reset_1896.c":
                         src.replace(head, head.replace("\tshort", "\tstatic long calls;\n\tshort") + "\tcalls++;\n")})
         with self.assertRaises(SystemExit) as e:
-            shiftable.build_shiftable([], self.out, source=True, mod=mod)
+            self.build_with_reset_cut(mod)
         self.assertIn("writable data of its own", str(e.exception))
 
     def test_a_cut_unit_takes_its_new_functions(self):
@@ -286,8 +302,7 @@ class SourceBuildTests(unittest.TestCase):
         src = src.replace(first, helper + first)
         src = src.replace(last, last + "\tbump(f, 3);\n\tbump(f, f->w4[0][0]);\n")
         src += "\nvoid extra_reset(struct field *f)\n{\n\tf_18ca(f);\n\tf_1175c(f);\n}\n"
-        data, layout = shiftable.build_shiftable([], self.out, source=True,
-                                                 mod=self.mod({"src/startup_reset_1896.c": src}))
+        data, layout = self.build_with_reset_cut(self.mod({"src/startup_reset_1896.c": src}))
         sym = shiftable.elf_symbols(self.out / "tgm2p.elf")
         self.assertLess(sym["U_001896"], sym["_f_1896"])          # the helper leads the unit
         self.assertLess(sym["_f_18ca"], sym["_extra_reset"])

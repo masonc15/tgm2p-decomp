@@ -456,13 +456,14 @@
     },
     {
       "address": "0x20be",
-      "state": "near-miss-allocation-tie",
+      "state": "accepted",
       "class": "loop-hoist-and-allocation-tie",
-      "evidence": "docs/research/2026-12-12-player-input-match.md",
-      "observation": "The startup context has all 19 entries at the correct addresses. The 1122 bytes at 0x29ea through 0x2e4b match. At 0x20be the original palette spill, R8 mask, initial loop unrolling and 100/+20 recurrence all agree. Six bytes still exchange the two registers at offsets 0x806 through 0x824.",
+      "evidence": "docs/research/2026-12-12-player-menu-match.md",
+      "observation": "The 2348-byte player menu completes the 7364-byte startup object with all 19 entries. Consuming the mode mask before widening the peer state restores the AND and EXTS.W order. Three inactive palette uses separate the two live ranges in R8 and R9.",
       "do_not_repeat": "Earlier loop-variable permutations and palette ABI correction; derived100+20*i position, first-loop do-while latch, or typed frame-table arithmetic alone.",
-      "next_question": "Keep the mask AND before the signed state extension while assigning flags to R5 and the promotion to R4. An explicit promoted state gets both registers but reverses the two instructions.",
+      "next_question": "Preserve the original menu, peer branch order and shared startup pools as one complete C object.",
       "supporting_evidence": [
+        "docs/research/2026-12-12-player-input-match.md",
         "research/2026-10-17-menu-native-auth/REPORT.md",
         "research/2026-10-16-20be-tail/REPORT.md",
         "research/2026-10-17-menu-palette-abi/REPORT.md",
