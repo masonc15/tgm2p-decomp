@@ -585,13 +585,16 @@
     },
     {
       "address": "0x7324",
-      "state": "parked-archived-array-and-cache-controls",
+      "state": "accepted",
       "class": "array-argument-binding-and-coordinate-storage",
-      "evidence": "tools/shc_probe/cases/session_field_array243/VERIFICATION.json",
-      "observation": "Archived verifier records5genuinecontrols,800protectedprefix,nostrictpositives. Namedcoordinate380rawtargetdifferences; casts/cachedstate602/598/609. Historicalcountsnotnewverification.",
-      "next_question": "Read complete array243 native binding/ordinal evidence before fresh source prediction; do not repeat cachedstate or broadregister sweeps.",
+      "evidence": "docs/research/2026-12-12-round-result-match.md",
+      "observation": "The two scaled coordinates, input row cursor and timer clamp complete the 1620-byte unit at 0x7004.",
+      "next_question": "Preserve all three entries, the ordered tail and the register order at 0x754e.",
       "supporting_docs": [
         "docs/research/2026-10-17-helper-storage-and-screen-call.md"
+      ],
+      "supporting_evidence": [
+        "tools/shc_probe/cases/session_field_array243/VERIFICATION.json"
       ]
     },
     {

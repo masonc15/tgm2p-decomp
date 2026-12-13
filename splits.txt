@@ -17,8 +17,7 @@
 0x0044d4 c    src/piece_44d4.c
 0x0050e0 c    src/f_50e0.c
 0x0051f4 c src/field_51f4.c
-0x007004 c-prefix src/field_7004.c
-0x007324 asm
+0x007004 c    src/field_7004.c
 0x007658 c    src/speed_7956.c
 0x007c08 c    src/field_7c08.c
 0x007f38 c    src/f_7f38.c

@@ -1262,6 +1262,30 @@ class PrefixCompileTests(unittest.TestCase):
             self.run_case('palette_29bf8.c', 0x29e8c, 0x29f94, context_start=0x29bf8,
                           literal_tail_calls=True, canonical_functions={})
 
+    def test_round_result_completes_the_field_unit(self):
+        names, manifest = self.run_case('field_7004.c', 0x7004, 0x7658,
+                                        literal_tail_calls=True)
+        self.assertEqual(manifest['functions'], ['_f_7004', '_f_7264', '_f_7324'])
+        self.assertTrue(set(manifest['functions']).issubset(names))
+        self.assertNotIn('_f_7658', names)
+        self.assertEqual(manifest['kept_bytes'], 1620)
+        self.assertEqual(manifest['context_bytes'], 1620)
+        self.assertEqual(manifest['context_sha256'],
+                         'e572524fe96a3a64d8f825cadecd20596200abaac9d008b21a951338c9a59d90')
+        self.assertEqual([(t['form'], t['stack_increment']) for t in manifest['tail_proofs']],
+                         [('A', 32)])
+
+    def test_round_result_rejects_changed_draw_keys_or_mask(self):
+        for old, new, addr in [
+                ('f->column[0] + x - 13', 'f->column[0] + x - 14', '0x742b'),
+                ('f_2e6fc(39);', 'f_2e6fc(38);', '0x747d'),
+                (' else {\n\t\t}', '', '0x754e'),
+                ('0xfffdbfff', '0xfffdbffe', '0x7643')]:
+            with self.subTest(addr=addr):
+                with self.assertRaisesRegex(PrefixError, 'differs from ROM at ' + addr):
+                    self.run_case('field_7004.c', 0x7004, 0x7658, literal_tail_calls=True,
+                                  mutation=(old, new))
+
     def test_real_ordered_long_tail_ranges(self):
         for filename,start,end,origin,names,form,stack in [
                 ('field_7004.c',0x7004,0x7264,None,{'_f_7004'},'A',32),

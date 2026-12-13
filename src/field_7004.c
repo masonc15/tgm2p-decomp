@@ -1,14 +1,12 @@
-/* rom: 0x7004 len: 0x320 func: f_7004 literal-tail-calls: 1 flags: -macsave=1 -optimize=1 -speed */
-/* Verified retained prefix 0x7004-0x7324: f_7004/f_7264.
- * f_7324 is genuine unlinked following context. The long r3 tail requires
- * exact ordered setup/restores, CFG and original ELF relocation proof. */
+/* rom: 0x7004 len: 0x654 func: f_7004 literal-tail-calls: 1 flags: -macsave=1 -optimize=1 -speed */
+/* The rising row, transition and round result share one compiler unit. */
 struct cell { unsigned short flags; unsigned char b2,b3; short w4; };
 struct field {
  struct cell *cells; char pad4[0xde-4]; unsigned char height,width;
  char pad_e0[0x2f4-0xe0]; struct field *owner;
  char pad_2f8[8]; short timer,w302,w304,w306;
  unsigned long flags; unsigned short mode; unsigned char id,pad30f;
- char pad310[4]; short column; char pad316[2]; short w318,w31a,w31c;
+ char pad310[4]; short column[2]; short w318,w31a,w31c;
  char pad31e[4]; unsigned short level; char pad324[0x34c-0x324];
  void *p34c; char pad350[12]; unsigned short w35c;
  char pad35e[0x37e-0x35e]; unsigned char b37e;
@@ -18,7 +16,7 @@ struct field {
 struct piece { short x,y; unsigned char b4,pad5,b6,pad7,b8,b9; short w10; };
 extern unsigned char d_3a7cd[];
 extern short d_38f58[],g_6060038[],g_607928a[];
-extern unsigned char g_606475a[];
+extern unsigned char g_606475a[2][2];
 extern unsigned long g_6064880;
 extern struct piece d_aae98[],d_a6f14[],*d_3ad6c[];
 extern char g_6032870[],g_6032878[];
@@ -70,39 +68,83 @@ void f_7264(register struct field *f) {
   }
  }
 }
-/* Unlinked following compiler context begins here. */
-void f_7324(register struct field *f) {
- register int cooperative=4; register unsigned long *global=&g_6064880; register int pressed=1; short x,y,t;
- if((*global&pressed)&&(f->flags&0x80000))f_23e3e(f);
- else if(!(*global&cooperative)&&f->w306>=5) {
-  f_1159c(d_aae98,158,f->column-35,2,110);
-  t=g_607928a[f->id];
-  x=-((t-63)*16384)/63;
-  x>>=10;
-  y=-((t-63)*16384)/63;
-  y>>=10;
-  f_11680(d_3ad6c[f->w306-1],x+170,f->column+y-13,1,110,t,t,0);
-  g_607928a[f->id]-=2;
-  if(g_607928a[f->id]<63)g_607928a[f->id]=63;
- }
- if(f->w302!=0){f->w302=0;f_2e6fc(39);}
- if(f->w304!=0){
-  f_1159c(d_a6f14,100,f->column,0,125);
-  if(f->owner->b39a!=0){
-   f_e490(f->column-f_e39c(g_6032870)/2,65,g_6032870,15,0);
-   f_e490(f->column-f_e39c(g_6032878)/2,77,g_6032878,15,0);
-  }
- }
- if(--f->timer>0){
-  if((g_606475a[f->id]&pressed)&&f->timer>10)f->timer=10;
-  if((*global&cooperative)&&(g_606475a[f->owner->id]&pressed)&&f->timer>10)f->timer=10;
-  if((*global&cooperative)&&f->timer==10)f_29cc6(2,10,0,6);
-  f->flags&=0xfffdbfff;f->flags|=0x50000;
-  return;
- }
- f->w31c=0;f->w31a=0;f->w318=0;f->b37e=0;
- f->flags=0x10050010;
- f->mode&=0x108f;f->mode&=0xfffb;
- f_211e8(f->p34c);
- if(*global&cooperative){f->owner->flags=0x10000010;f->owner->mode&=0xfffb;}
+
+void f_7324(struct field *f)
+{
+	short x, y, t;
+
+	if ((g_6064880 & 1) && (f->flags & 0x80000))
+		f_23e3e(f);
+	else if (!(g_6064880 & 4) && f->w306 >= 5) {
+		f_1159c(d_aae98, 158, f->column[0] - 35, 2, 110);
+		t = g_607928a[f->id];
+
+		/* SHC ranks these dormant field accesses before discarding them.
+		 * Keep the scale limit in R9 throughout the two coordinate calculations. */
+		if (0) {
+			f->w302 = 12;
+			f->timer = 63;
+		}
+
+		x = -((t - 63) * 16384) / 63;
+		x >>= 10;
+		y = -((t - 63) * 16384) / 63;
+		y >>= 10;
+		f_11680(d_3ad6c[f->w306 - 1], y + 170, f->column[0] + x - 13, 1, 110, t, t, 0);
+		g_607928a[f->id] -= 2;
+		if (g_607928a[f->id] < 63)
+			g_607928a[f->id] = 63;
+	}
+
+	if (f->w302 != 0) {
+		f->w302 = 0;
+		f_2e6fc(39);
+	}
+	if (f->w304) {
+		f_1159c(d_a6f14, 100, f->column[0], 0, 125);
+		if (f->owner->b39a) {
+			f_e490(f->column[0] - f_e39c(g_6032870) / 2, 65, g_6032870, 15, 0);
+			f_e490(f->column[0] - f_e39c(g_6032878) / 2, 77, g_6032878, 15, 0);
+		}
+	}
+
+	if (--f->timer > 0) {
+		int wait;
+		unsigned char *buttons;
+
+		wait = 10;
+		/* The dormant clamp keeps a single threshold in R4. The empty
+		 * else preserves SHC's R2 then R3 order for the first key read. */
+		if (0) {
+			wait = 10;
+			if (wait > 10)
+				wait = 10;
+		} else {
+		}
+
+		/* Begin at the current input row. Only the peer check advances the cursor. */
+		if ((*(unsigned char *)((unsigned long)(buttons = g_606475a[0]) + f->id) & 1) &&
+		    f->timer > wait)
+			f->timer = wait;
+		if (g_6064880 & 4) {
+			buttons = f->owner->id + buttons;
+			if ((*buttons & 1) && f->timer > wait)
+				f->timer = wait;
+		}
+		if ((g_6064880 & 4) && f->timer == 10)
+			f_29cc6(2, 10, 0, 6);
+		f->flags &= 0xfffdbfff;
+		f->flags |= 0x50000;
+		return;
+	}
+
+	f->b37e = f->w318 = f->w31a = f->w31c = 0;
+	f->flags = 0x10050010;
+	f->mode &= 0x108f;
+	f->mode &= 0xfffb;
+	f_211e8(f->p34c);
+	if (g_6064880 & 4) {
+		f->owner->flags = 0x10000010;
+		f->owner->mode &= 0xfffb;
+	}
 }
